@@ -17,22 +17,22 @@ spec:
       imagePullSecrets:
         - name: leetish-image-pull
 
-  database:
-    # -- Existing Secret (URL for option 1, password/user for option 2)
-    existingSecret: "leetish-db-env"
-    # -- Option 1: key in existingSecret holding the URL
-    urlKey: "LEETISH_DB_URI"
-    # -- Option 2: connection fields
-    # host: ""
-    # port: 5432
-    # name: leetish
-    # user: leetish
-    # -- Option 2: read the user from existingSecret instead (CloudNativePG: username)
-    # userKey: INIT_POSTGRES_USER
-    # -- Option 2: key in existingSecret holding the password (CloudNativePG: password)
-    # passwordKey: INIT_POSTGRES_PASS
-    # -- Option 2: disable | prefer | require | verify-ca | verify-full (empty = driver default)
-    sslMode: ""
+    database:
+      # -- Existing Secret (URL for option 1, password/user for option 2)
+      existingSecret: "leetish-db-env"
+      # -- Option 1: key in existingSecret holding the URL
+      urlKey: "LEETISH_DB_URI"
+      # -- Option 2: connection fields
+      # host: ""
+      # port: 5432
+      # name: leetish
+      # user: leetish
+      # -- Option 2: read the user from existingSecret instead (CloudNativePG: username)
+      # userKey: INIT_POSTGRES_USER
+      # -- Option 2: key in existingSecret holding the password (CloudNativePG: password)
+      # passwordKey: INIT_POSTGRES_PASS
+      # -- Option 2: disable | prefer | require | verify-ca | verify-full (empty = driver default)
+      sslMode: ""
 
     # -- API service configuration
     api:
