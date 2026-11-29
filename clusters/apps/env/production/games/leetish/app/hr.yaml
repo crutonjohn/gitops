@@ -1,0 +1,507 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: leetish
+spec:
+  interval: 12h
+  chart:
+    spec:
+      chart: deploy/leetish
+      sourceRef:
+        kind: GitRepository
+        name: leetish-charts
+        namespace: games
+  values:
+    global:
+      imagePullSecrets:
+        - name: leetish-image-pull
+
+    # -- API service configuration
+    api:
+      # -- Number of replicas
+      replicaCount: 1
+
+      image:
+        # -- Image repository
+        repository: ghcr.io/crutonjohn/leetish-api
+        # -- Image pull policy
+        pullPolicy: IfNotPresent
+        # -- Image tag (defaults to chart appVersion)
+        tag: "0.2"
+
+      # -- Resource requests and limits
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+
+      # -- Service configuration
+      service:
+        type: ClusterIP
+        port: 8000
+
+      # -- Pod annotations
+      podAnnotations: {}
+
+      # -- Node selector
+      nodeSelector: {}
+
+      # -- Tolerations
+      tolerations: []
+
+      # -- Affinity rules
+      affinity: {}
+
+      # -- Environment variables (non-sensitive)
+      env:
+        LOG_LEVEL: INFO
+        SYNC_INTERVAL_SECONDS: "1800"
+        GC_SIDECAR_ENABLED: "true"
+        # Auth: local accounts; session cookies are Secure (TLS ingress)
+        AUTH_MODE: local
+        COOKIE_SECURE: "true"
+        # Base URL used in invite links, e.g. https://leetish.example.com
+        PUBLIC_URL: "https://${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}"
+        # The API Service is cluster-internal behind the ingress/frontend proxy
+        FORWARDED_ALLOW_IPS: "*"
+
+    # -- Downloader worker configuration
+    downloader:
+      # -- Enable downloader deployment
+      enabled: true
+
+      # -- Number of replicas
+      replicaCount: 1
+
+      # -- Concurrent downloads per pod
+      concurrency: 3
+
+      image:
+        # -- Image repository
+        repository: ghcr.io/crutonjohn/leetish-downloader
+        # -- Image pull policy
+        pullPolicy: IfNotPresent
+        # -- Image tag (defaults to chart appVersion)
+        tag: "0.2"
+
+      # -- Resource requests and limits
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+
+      # -- Pod annotations
+      podAnnotations: {}
+
+      # -- Node selector
+      nodeSelector: {}
+
+      # -- Tolerations
+      tolerations: []
+
+      # -- Affinity rules
+      affinity: {}
+
+    # -- Notifier worker: AI match insights (Ollama) and Steam "match ready"
+    # messages. Always a single replica.
+    notifier:
+      # -- Enable notifier deployment
+      enabled: true
+
+      image:
+        # -- Image repository
+        repository: ghcr.io/crutonjohn/leetish-notifier
+        # -- Image pull policy
+        pullPolicy: IfNotPresent
+        # -- Image tag (defaults to chart appVersion)
+        tag: "0.2"
+
+      # -- Log level
+      logLevel: INFO
+
+      # -- Time to finish an in-flight message / LLM call on shutdown
+      terminationGracePeriodSeconds: 30
+
+      # -- Resource requests and limits (the LLM runs elsewhere; this only waits on it)
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 250m
+          memory: 256Mi
+
+      # -- Pod annotations
+      podAnnotations: {}
+
+      # -- Node selector
+      nodeSelector: {}
+
+      # -- Tolerations
+      tolerations: []
+
+      # -- Affinity rules
+      affinity: {}
+
+    # -- AI match insights. Set ollamaUrl to enable (empty = feature off and hidden).
+    # A bearer token for an Ollama behind an auth proxy goes in secrets.ollamaApiKey.
+    insights:
+      # -- Ollama base URL, e.g. http://ollama.ai.svc:11434
+      ollamaUrl: "http://ollama.home.svc.cluster.local:11434"
+      # -- Model (must be pulled on the Ollama server and support JSON output)
+      model: qwen3.5:9b
+      # -- Seconds per request
+      timeout: 300
+      # -- Context window per request
+      numCtx: 8192
+      # -- Sampling temperature
+      temperature: 0.3
+      # -- How long Ollama keeps the model loaded after a request
+      keepAlive: 10m
+      # -- Generate notes after every analysis (otherwise only on demand)
+      auto: true
+
+    # -- Steam "match ready" messages, sent by the GC sidecar's bot to accounts that
+    # opted in (and are friends with the bot). Links use api.env.PUBLIC_URL.
+    notifications:
+      # -- Never message about matches older than this (protects against backfills)
+      maxAgeHours: 1
+      # -- Minimum spacing between bot messages
+      minIntervalSeconds: 120
+      # -- With auto insights, wait this long for the notes before sending without them
+      waitForInsightsSeconds: 300
+      # -- Auto-accept friend requests from tracked accounts that opted in (others
+      # always wait for an admin in Admin -> Steam bot)
+      botAutoAcceptTracked: false
+
+    # -- Analyzer worker configuration
+    analyzer:
+      # -- Enable analyzer deployment
+      enabled: true
+
+      # -- Number of replicas (each can process concurrency demos)
+      replicaCount: 3
+
+      # -- Demos to analyze in parallel per pod
+      concurrency: 1
+
+      image:
+        # -- Image repository
+        repository: ghcr.io/crutonjohn/leetish-analyzer
+        # -- Image pull policy
+        pullPolicy: IfNotPresent
+        # -- Image tag (defaults to chart appVersion)
+        tag: "0.2"
+
+      # -- Resource requests and limits (analysis is CPU-intensive)
+      resources:
+        requests:
+          cpu: "1"
+          memory: "16Gi"
+        limits:
+          memory: "24Gi"
+
+      # -- Pod annotations
+      podAnnotations: {}
+
+      # -- Node selector
+      nodeSelector: {}
+
+      # -- Tolerations
+      tolerations: []
+
+      # -- Affinity rules
+      affinity: {}
+
+    # -- GC Sidecar service configuration
+    gcSidecar:
+      # -- Enable GC sidecar deployment
+      enabled: true
+
+      # -- Number of replicas (should be 1 - Steam limits concurrent logins)
+      replicaCount: 1
+
+      image:
+        # -- Image repository
+        repository: ghcr.io/crutonjohn/leetish-gc-sidecar
+        # -- Image pull policy
+        pullPolicy: IfNotPresent
+        # -- Image tag (defaults to chart appVersion)
+        tag: "0.2"
+
+      # -- Resource requests and limits
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 200m
+          memory: 256Mi
+
+      # -- Service configuration
+      service:
+        type: ClusterIP
+        port: 3100
+
+      # -- Pod annotations
+      podAnnotations: {}
+
+      # -- Node selector
+      nodeSelector: {}
+
+      # -- Tolerations
+      tolerations: []
+
+      # -- Affinity rules
+      affinity: {}
+
+    # -- Frontend service configuration
+    frontend:
+      # -- Enable frontend deployment
+      enabled: true
+
+      # -- CIDR of the ingress controller pods, whose X-Forwarded-For is trusted
+      # for client IPs (audit log, login throttling)
+      realIpFrom: "10.0.0.0/8"
+
+      # -- Number of replicas
+      replicaCount: 1
+
+      image:
+        # -- Image repository
+        repository: ghcr.io/crutonjohn/leetish-frontend
+        # -- Image pull policy
+        pullPolicy: IfNotPresent
+        # -- Image tag (defaults to chart appVersion)
+        tag: "0.2"
+
+      # -- Resource requests and limits
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 100m
+          memory: 128Mi
+
+      # -- Service configuration
+      service:
+        type: ClusterIP
+        port: 80
+
+      # -- Pod annotations
+      podAnnotations: {}
+
+      # -- Node selector
+      nodeSelector: {}
+
+      # -- Tolerations
+      tolerations: []
+
+      # -- Affinity rules
+      affinity: {}
+
+    # -- Ingress configuration
+    ingress:
+      # -- Enable ingress
+      enabled: false
+      # -- Ingress class name
+      className: ""
+      # -- Ingress annotations
+      annotations: {}
+        # kubernetes.io/ingress.class: nginx
+        # cert-manager.io/cluster-issuer: letsencrypt-prod
+      # -- Ingress hosts
+      hosts:
+        - host: leetish.local
+          paths:
+            - path: /
+              pathType: Prefix
+              service: frontend
+            - path: /api
+              pathType: Prefix
+              service: api
+      # -- TLS configuration
+      tls: []
+      #  - secretName: leetish-tls
+      #    hosts:
+      #      - leetish.local
+
+    # -- Valkey: the job queue. By default the chart deploys one (single replica).
+    # Set enabled=false and url to use an existing Valkey instead.
+    valkey:
+      # -- Deploy Valkey with the chart
+      enabled: true
+      # -- Your own Valkey when enabled=false, e.g. valkey://valkey.infra.svc:6379/0
+      # (valkeys:// for TLS). Password: auth.* below.
+      url: ""
+      # -- Database number in the bundled Valkey
+      database: 0
+
+      image:
+        repository: docker.io/valkey/valkey
+        tag: "8-alpine"
+        pullPolicy: IfNotPresent
+
+      service:
+        port: 6379
+
+      # -- Password auth (bundled and external Valkey). The password comes from
+      # auth.existingSecret, secrets.valkeyPassword, or externalSecrets.valkeyPassword.
+      auth:
+        enabled: false
+        # -- Existing Secret holding the password
+        existingSecret: ""
+        # -- Key in that Secret
+        passwordKey: VALKEY_PASSWORD
+
+      # -- Append-only file: survives restarts without losing queued jobs (with persistence)
+      appendOnly: true
+      # -- Memory limit for Valkey itself (e.g. "200mb"); eviction is always disabled
+      maxMemory: ""
+      # -- Extra valkey-server arguments
+      extraArgs: []
+
+      # -- Keep queued jobs across pod restarts. Without it (emptyDir), lost jobs are
+      # re-queued by the syncer's stalled-job recovery after STALLED_JOB_TIMEOUT.
+      persistence:
+        enabled: false
+        size: 10Gi
+        storageClass: "terra-block"
+        existingClaim: ""
+
+      # -- Allow connections only from this release's pods (needs a CNI that
+      # enforces NetworkPolicy)
+      networkPolicy:
+        enabled: true
+
+      resources:
+        requests:
+          cpu: 25m
+          memory: 32Mi
+        limits:
+          memory: 2Gi
+
+      podAnnotations: {}
+      nodeSelector: {}
+      tolerations: []
+      affinity: {}
+
+    storage:
+      # -- Storage backend: 'filesystem' (the data PVC) or 's3'
+      backend: s3
+      # -- Scratch space per downloader/analyzer pod when backend is s3 (emptyDir).
+      # A replay job needs ~1.5-3 GB while csda's raw output exists.
+      workDirSizeLimit: 30Gi
+      # -- S3 settings (when backend is s3)
+      s3:
+        bucket: "cs2-demos"
+        # -- Region (Garage: the s3_region from garage.toml, usually "garage")
+        region: us-east-1
+        # -- Endpoint for self-hosted S3, e.g. https://s3.example.lan:3900
+        endpointUrl: "${LEETISH_LOCAL_GARAGE_HTTPS}"
+        # -- Optional key prefix inside the bucket
+        prefix: "leetish"
+        # -- auto | path | virtual. Garage/MinIO without wildcard DNS need "path".
+        addressingStyle: path
+        # -- Verify the endpoint's TLS certificate (keep true; use caBundle for private CAs)
+        verifySsl: true
+        # -- Demo downloads: false = stream through the API (browser needs no S3
+        # access); true = redirect to a presigned URL (browser must reach and trust S3)
+        downloadRedirect: false
+        # -- Private CA for the endpoint's TLS certificate. Create the Secret with e.g.
+        #   kubectl -n leetish create secret generic s3-ca --from-file=ca.crt=./my-root-ca.pem
+        # It's mounted read-only into api/downloader/analyzer and only used for S3.
+        # -- Access key + secret. Pick ONE source:
+        #  - credentials.existingSecret: a Secret you manage (recommended), e.g.
+        #      kubectl -n leetish create secret generic leetish-s3 \
+        #        --from-literal=S3_ACCESS_KEY_ID=GK... --from-literal=S3_SECRET_ACCESS_KEY=...
+        #  - secrets.s3AccessKeyId / secrets.s3SecretAccessKey (stored in the chart's Secret)
+        #  - externalSecrets.s3Credentials: true (properties s3AccessKeyId / s3SecretAccessKey)
+        # The render fails if none is configured.
+        credentials:
+          # -- Name of an existing Secret holding the keys
+          existingSecret: "leetish-s3-credentials"
+          # -- Don't inject keys; rely on the AWS default chain (IRSA, instance roles).
+          # Not for Garage/MinIO.
+          useDefaultChain: false
+        caBundle:
+          # -- Secret name (empty = use the system trust store)
+          secretName: "heyjohn-internal-ca"
+          # -- Key in the Secret holding the PEM bundle
+          key: ca.crt
+
+    # -- Persistence configuration
+    persistence:
+      # -- Enable persistence for database and demos
+      enabled: false
+      # -- Storage class (empty for default)
+      storageClass: ""
+      # -- Access modes
+      accessModes:
+        - ReadWriteOnce
+      # -- Storage size
+      size: 10Gi
+      # -- Existing PVC to use
+      existingClaim: ""
+
+    # -- Secret configuration
+    # These values should be overridden via --set or external secrets
+    secrets:
+      # -- Steam Web API key
+      steamWebApiKey: "${LEETISH_STEAM_WEBAPI_KEY}"
+      # -- Steam bot username for GC sidecar
+      steamBotUsername: "${LEETISH_STEAM_BOT_USER}"
+      # -- Steam bot password for GC sidecar
+      steamBotPassword: "${LEETISH_STEAM_BOT_PASSWORD}"
+      # -- Steam shared secret for 2FA
+      steamSharedSecret: "${LEETISH_STEAM_2FA_SECRET}"
+      # -- JWT signing key (required; the API refuses to start without one).
+      # Generate with: openssl rand -base64 48
+      jwtSecretKey: "${LEETISH_JWT}"
+      # -- First admin, created on startup when no admin exists. Remove the
+      # password after bootstrapping (or use `python -m leetish.tools.create_user`).
+      adminUsername: "${LEETISH_ADMIN_USERNAME}"
+      adminPassword: "${LEETISH_ADMIN_PASSWORD}"
+      # -- Optional bearer token for an Ollama behind an authenticating proxy
+      ollamaApiKey: "${LEETISH_OLLAMA_API_KEY}"
+
+    # -- External secrets configuration (for external-secrets operator)
+    externalSecrets:
+      # -- Enable external secrets
+      enabled: false
+      # -- Secret store reference
+      secretStoreRef:
+        name: ""
+        kind: ClusterSecretStore
+      # -- Refresh interval
+      refreshInterval: 1h
+      # -- Remote key path
+      remoteKeyPath: ""
+
+    # -- Service account configuration
+    serviceAccount:
+      # -- Create service account
+      create: true
+      # -- Service account annotations
+      annotations: {}
+      # -- Service account name (generated if not set)
+      name: ""
+
+    # -- Pod security context
+    podSecurityContext:
+      fsGroup: ${APP_UID}
+
+    # -- Container security context
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: ${APP_UID}
+      readOnlyRootFilesystem: false
+      allowPrivilegeEscalation: false
