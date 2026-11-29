@@ -31,7 +31,7 @@ spec:
           grocy:
             image:
               repository: linuxserver/grocy
-              tag: 4.7.1@sha256:d63bffe9afb2ef1a23fa7ce0749cdaeba9c169fb644b16eed270884a1b2f4ac9
+              tag: 4.7.1@sha256:51e27435a92331529979c9eedd0527a781ee0adec92df462d2b856a49c383c3d
             probes:
               liveness:
                 enabled: false
