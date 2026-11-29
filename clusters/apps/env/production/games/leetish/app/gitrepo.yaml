@@ -12,7 +12,7 @@ spec:
     !/deploy/leetish
   interval: 6h
   ref:
-    tag: v0.2.3
+    tag: v0.2.4
   timeout: 60s
   url: ssh://git@github.com:22/crutonjohn/leetish.git
   secretRef:

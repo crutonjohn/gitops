@@ -17,16 +17,40 @@ spec:
       imagePullSecrets:
         - name: leetish-image-pull
 
+  database:
+    # -- Existing Secret (URL for option 1, password/user for option 2)
+    existingSecret: "leetish-db-env"
+    # -- Option 1: key in existingSecret holding the URL
+    urlKey: "LEETISH_DB_URI"
+    # -- Option 2: connection fields
+    # host: ""
+    # port: 5432
+    # name: leetish
+    # user: leetish
+    # -- Option 2: read the user from existingSecret instead (CloudNativePG: username)
+    # userKey: INIT_POSTGRES_USER
+    # -- Option 2: key in existingSecret holding the password (CloudNativePG: password)
+    # passwordKey: INIT_POSTGRES_PASS
+    # -- Option 2: disable | prefer | require | verify-ca | verify-full (empty = driver default)
+    sslMode: ""
+
     # -- API service configuration
     api:
       # -- Number of replicas
       replicaCount: 1
 
+      initContainers:
+        - name: init-db
+          image: ghcr.io/onedr0p/postgres-init:16
+          envFrom: &envFrom
+            - secretRef:
+                name: leetish-db-env
+
       image:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-api
         # -- Image pull policy
-        pullPolicy: IfNotPresent
+        pullPolicy: Always
         # -- Image tag (defaults to chart appVersion)
         tag: "0.2"
 
@@ -75,16 +99,16 @@ spec:
       enabled: true
 
       # -- Number of replicas
-      replicaCount: 1
+      replicaCount: 2
 
       # -- Concurrent downloads per pod
-      concurrency: 3
+      concurrency: 2
 
       image:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-downloader
         # -- Image pull policy
-        pullPolicy: IfNotPresent
+        pullPolicy: Always
         # -- Image tag (defaults to chart appVersion)
         tag: "0.2"
 
@@ -119,7 +143,7 @@ spec:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-notifier
         # -- Image pull policy
-        pullPolicy: IfNotPresent
+        pullPolicy: Always
         # -- Image tag (defaults to chart appVersion)
         tag: "0.2"
 
@@ -196,7 +220,7 @@ spec:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-analyzer
         # -- Image pull policy
-        pullPolicy: IfNotPresent
+        pullPolicy: Always
         # -- Image tag (defaults to chart appVersion)
         tag: "0.2"
 
@@ -232,7 +256,7 @@ spec:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-gc-sidecar
         # -- Image pull policy
-        pullPolicy: IfNotPresent
+        pullPolicy: Always
         # -- Image tag (defaults to chart appVersion)
         tag: "0.2"
 
@@ -278,7 +302,7 @@ spec:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-frontend
         # -- Image pull policy
-        pullPolicy: IfNotPresent
+        pullPolicy: Always
         # -- Image tag (defaults to chart appVersion)
         tag: "0.2"
 
@@ -372,7 +396,7 @@ spec:
       # -- Keep queued jobs across pod restarts. Without it (emptyDir), lost jobs are
       # re-queued by the syncer's stalled-job recovery after STALLED_JOB_TIMEOUT.
       persistence:
-        enabled: false
+        enabled: true
         size: 10Gi
         storageClass: "terra-block"
         existingClaim: ""
@@ -441,7 +465,7 @@ spec:
     # -- Persistence configuration
     persistence:
       # -- Enable persistence for database and demos
-      enabled: false
+      enabled: true
       # -- Storage class (empty for default)
       storageClass: ""
       # -- Access modes
