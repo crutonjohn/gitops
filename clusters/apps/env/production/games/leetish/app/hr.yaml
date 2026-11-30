@@ -46,9 +46,9 @@ spec:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-api
         # -- Image pull policy
-        pullPolicy: Always
+        pullPolicy: IfNotPresent
         # -- Image tag (defaults to chart appVersion)
-        tag: "0.2"
+        tag: ""
 
       # -- Resource requests and limits
       resources:
@@ -104,9 +104,9 @@ spec:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-downloader
         # -- Image pull policy
-        pullPolicy: Always
+        pullPolicy: IfNotPresent
         # -- Image tag (defaults to chart appVersion)
-        tag: "0.2"
+        tag: ""
 
       # -- Resource requests and limits
       resources:
@@ -139,9 +139,9 @@ spec:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-notifier
         # -- Image pull policy
-        pullPolicy: Always
+        pullPolicy: IfNotPresent
         # -- Image tag (defaults to chart appVersion)
-        tag: "0.2"
+        tag: ""
 
       # -- Log level
       logLevel: INFO
@@ -216,9 +216,9 @@ spec:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-analyzer
         # -- Image pull policy
-        pullPolicy: Always
+        pullPolicy: IfNotPresent
         # -- Image tag (defaults to chart appVersion)
-        tag: "0.2"
+        tag: ""
 
       # -- Resource requests and limits (analysis is CPU-intensive)
       resources:
@@ -252,9 +252,9 @@ spec:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-gc-sidecar
         # -- Image pull policy
-        pullPolicy: Always
+        pullPolicy: IfNotPresent
         # -- Image tag (defaults to chart appVersion)
-        tag: "0.2"
+        tag: ""
 
       # -- Resource requests and limits
       resources:
@@ -298,9 +298,9 @@ spec:
         # -- Image repository
         repository: ghcr.io/crutonjohn/leetish-frontend
         # -- Image pull policy
-        pullPolicy: Always
+        pullPolicy: IfNotPresent
         # -- Image tag (defaults to chart appVersion)
-        tag: "0.2"
+        tag: ""
 
       # -- Resource requests and limits
       resources:
