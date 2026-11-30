@@ -5,12 +5,9 @@ metadata:
   name: leetish
 spec:
   interval: 12h
-  chart:
-    spec:
-      chart: deploy/leetish
-      sourceRef:
-        kind: OCIRepository
-        name: leetish
+  chartRef:
+    kind: OCIRepository
+    name: leetish
   values:
     global:
       imagePullSecrets:
