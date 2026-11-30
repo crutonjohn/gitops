@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ocirepo.yaml
   - hr.yaml
+  - ingress.yaml
   - image-pull-secret.enc.yaml
   - s3-credentials.enc.yaml
   - source-secret.enc.yaml
