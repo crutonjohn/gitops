@@ -9,9 +9,8 @@ spec:
     spec:
       chart: deploy/leetish
       sourceRef:
-        kind: GitRepository
-        name: leetish-charts
-        namespace: games
+        kind: OCIRepository
+        name: leetish
   values:
     global:
       imagePullSecrets:

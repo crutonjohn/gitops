@@ -1,0 +1,15 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: leetish
+spec:
+  interval: 10m
+  url: oci://ghcr.io/crutonjohn/charts/leetish
+  ref:
+    tag: 0.2.4                  # the one knob to bump per release (no "v")
+  secretRef:
+    name: leetish-image-pull    # existing dockerconfigjson; GHCR chart is private
+  layerSelector:                # take the Helm chart layer as-is
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
