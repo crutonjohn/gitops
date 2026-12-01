@@ -114,8 +114,57 @@ spec:
           cpu: 100m
           memory: 256Mi
         limits:
-          cpu: 500m
-          memory: 512Mi
+          memory: 6Gi
+
+      # -- Pod annotations
+      podAnnotations: {}
+
+      # -- Node selector
+      nodeSelector: {}
+
+      # -- Tolerations
+      tolerations: []
+
+      # -- Affinity rules
+      affinity: {}
+
+    # -- Notifier worker: AI match insights (Ollama) and Steam "match ready"
+    # messages. Always a single replica.
+    syncer:
+      # -- Enable the syncer: automatic match sync for tracked accounts, and
+      # recovery of demos whose worker died mid-job (OOM kill, node loss).
+      # Always exactly one replica.
+      enabled: true
+
+      image:
+        # -- Image repository
+        repository: ghcr.io/crutonjohn/leetish-syncer
+        # -- Image pull policy
+        pullPolicy: IfNotPresent
+        # -- Image tag (defaults to chart appVersion)
+        tag: ""
+
+      # -- Seconds between checks for accounts due a sync (and stalled demos)
+      pollInterval: 500
+      # -- A demo untouched this long in resolving/downloading/analyzing, with no
+      # queued job, is re-queued (seconds)
+      stalledJobTimeout: 900
+      # -- Re-queue attempts per demo before it's marked as an error
+      maxJobRecoveries: 3
+
+      # -- Log level
+      logLevel: INFO
+
+      # -- Time to finish an in-progress account sync on shutdown
+      terminationGracePeriodSeconds: 30
+
+      # -- Resource requests and limits (mostly idle; one Steam API call per account)
+      resources:
+        requests:
+          cpu: 25m
+          memory: 96Mi
+        limits:
+          memory: 256Mi
 
       # -- Pod annotations
       podAnnotations: {}
