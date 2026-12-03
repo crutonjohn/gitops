@@ -1,24 +1,65 @@
 ---
+# https://docs.cilium.io/en/stable/network/bgp-control-plane/bgp-control-plane-v2/
+# BGPv2: replaces the BGPv1 CiliumBGPPeeringPolicy, which Cilium 1.19 removes.
+# Every node peers with the gateway and advertises all LoadBalancer IPs.
 apiVersion: cilium.io/v2
-kind: CiliumBGPPeeringPolicy
+kind: CiliumBGPClusterConfig
 metadata:
-  name: bgp-peering-policy-worker
+  name: l3-bgp
 spec:
   nodeSelector:
     matchLabels:
       kubernetes.io/os: linux
-  virtualRouters:
-    - localASN: 64513
-      serviceSelector:
+  bgpInstances:
+    - name: instance-64513
+      localASN: 64513
+      peers:
+        - name: opnsense
+          peerASN: 64512
+          peerAddress: 192.168.130.1
+          peerConfigRef:
+            name: l3-peer
+---
+apiVersion: cilium.io/v2
+kind: CiliumBGPPeerConfig
+metadata:
+  name: l3-peer
+spec:
+  transport:
+    peerPort: 179
+  timers:
+    connectRetryTimeSeconds: 120
+    holdTimeSeconds: 90
+    keepAliveTimeSeconds: 30
+  ebgpMultihop: 1
+  families:
+    - afi: ipv4
+      safi: unicast
+      advertisements:
+        matchLabels:
+          advertise: l3-bgp
+---
+apiVersion: cilium.io/v2
+kind: CiliumBGPAdvertisement
+metadata:
+  name: l3-services
+  labels:
+    advertise: l3-bgp
+spec:
+  advertisements:
+    - advertisementType: Service
+      service:
+        addresses:
+          - LoadBalancerIP
+      # Match every Service (same catch-all as the BGPv1 serviceSelector).
+      selector:
         matchExpressions:
           - {key: "io.cilium/bgp-announce", operator: In, values: ['worker']}
-      neighbors:
-        - peerAddress: '192.168.130.1/32'
-          peerASN: 64512
-          eBGPMultihopTTL: 10
-          connectRetryTimeSeconds: 120
-          holdTimeSeconds: 90
-          keepAliveTimeSeconds: 30
-          gracefulRestart:
-            enabled: true
-            restartTimeSeconds: 120
+---
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: service-pool
+spec:
+  blocks:
+    - cidr: 192.168.142.0/24
