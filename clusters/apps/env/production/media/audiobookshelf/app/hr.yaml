@@ -59,6 +59,8 @@ spec:
                 memory: 1254M
               limits:
                 memory: 2000M
+            securityContext:
+              allowPrivilegeEscalation: false
 
     service:
       audiobookshelf:

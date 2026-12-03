@@ -85,6 +85,8 @@ spec:
                 memory: 40M
               limits:
                 memory: 100M
+            securityContext:
+              allowPrivilegeEscalation: false
 
     ingress:
       prowlarr:

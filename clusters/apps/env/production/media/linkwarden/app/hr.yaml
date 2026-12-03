@@ -71,6 +71,8 @@ spec:
                 memory: 1000M
               limits:
                 memory: 4200M
+            securityContext:
+              allowPrivilegeEscalation: false
 
     ingress:
       linkwarden:

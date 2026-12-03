@@ -59,6 +59,8 @@ spec:
                 memory: 1254M
               limits:
                 memory: 8Gi
+            securityContext:
+              allowPrivilegeEscalation: false
 
     service:
       mediamtx-tcp:

@@ -67,6 +67,9 @@ spec:
                 memory: 100Mi
               limits:
                 memory: 2048Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+
 
     persistence:
       config:
