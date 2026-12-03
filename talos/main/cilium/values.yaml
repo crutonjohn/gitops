@@ -4,7 +4,7 @@ cluster:
   name: main
 k8sServiceHost: localhost
 k8sServicePort: 7445
-kubeProxyReplacement: strict
+kubeProxyReplacement: false
 l7Proxy: false
 l2announcements:
   enabled: false
