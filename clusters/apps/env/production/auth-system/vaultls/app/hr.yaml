@@ -60,7 +60,7 @@ spec:
                 spec:
                   httpGet:
                     path: /
-                    port: 5173
+                    port: 8080
                   initialDelaySeconds: 10
                   periodSeconds: 10
                   timeoutSeconds: 5
@@ -71,7 +71,7 @@ spec:
                 spec:
                   httpGet:
                     path: /
-                    port: 5173
+                    port: 8080
                   initialDelaySeconds: 5
                   periodSeconds: 10
                   timeoutSeconds: 5
@@ -82,7 +82,7 @@ spec:
                 spec:
                   httpGet:
                     path: /
-                    port: 5173
+                    port: 8080
                   initialDelaySeconds: 5
                   periodSeconds: 5
                   timeoutSeconds: 5
@@ -106,12 +106,12 @@ spec:
         primary: true
         ports:
           http:
-            port: 5173
+            port: 8080
       crl:
         controller: vaultls
         ports:
           http:
-            port: 2277
+            port: 8277
 
     ingress:
       vaultls:
