@@ -5,8 +5,8 @@ kind: Secret
 metadata:
     name: vaultls-secret
 stringData:
-    VAULTLS_API_SECRET: ENC[AES256_GCM,data:BSZFsHUNdEF2g6nj381/732dx4DzVcBIk2QeerQvtcZMmv92J++7tzoEjg==,iv:SrT+IaDOaBanI2diyGocJPzL4O8ppvhiuTJOkYwic8Y=,tag:gQWBRZ8joVETjDgWtFZTzA==,type:str]
-    VAULTLS_DB_SECRET: ENC[AES256_GCM,data:3tEU5Ef0Rm2aS6v7cGf1NKykNngENyCNBWClkEmkeilYnvB54rKVjJ0EYQ==,iv:7lFUcZZV3TG3qQShLVhHhpFKg/YzRpRuZIlO4UL/tyA=,tag:dS6CLmu5/PSeSNwH0LC7Sw==,type:str]
+    VAULTLS_API_SECRET: ENC[AES256_GCM,data:HtrdZFDi8ci1FxszjsMcRWAq5FupDh/iEQc4Wiq2vlaGsihtW3yCEG1ojUo=,iv:z+zaLT+K+piSdBcrkexGIYXqOr9n/vJ7hNytKkTeWTk=,tag:MxEPC0KauIEmPF3Q40tpJw==,type:str]
+    VAULTLS_DB_SECRET: ENC[AES256_GCM,data:CaytqQChE9941lNZI87YczN2ONtB3JdLYxsLqi3NKDyzHY0aZ0pQ0vH9oWU=,iv:na7gN1AYVcANCvGLHE2uQWKWtcckzfHP2zwqE2geALI=,tag:bc/a5iV1tVjEf6pSwSVa1g==,type:str]
 sops:
     encrypted_regex: ^(data|stringData)$
     kms:
@@ -14,6 +14,6 @@ sops:
           aws_profile: ""
           created_at: "2026-12-04T02:50:50Z"
           enc: AQICAHjVtcO/v540ZKcn1JNHjpqxHudubzP0wst32mS/Cuj1RwFGzNIenIqvkFqdscmGsaPqAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMQe/9rotVbG8V5AqFAgEQgDvu9TE25MxUTNzu5U71UXH0Ncd0hiPpvJ2wIlPx/X8Iz5t6bVz/1jaGK/Wpz73Ftk/njO+SPQBzLyhp+g==
-    lastmodified: "2026-12-04T02:50:50Z"
-    mac: ENC[AES256_GCM,data:L6ZebvlQQskEd9JnNSjM4DFxdx+AmOGpmsxF3031ZZbrqtzB0m7xy291k0jldwK9LAB9v7/pTd7htsVI3axLpp2d2yJZgVS0cDrVfSP4qdI/9hqozvHjiYhV7TKspbBPv+UfsyU0x/jhhzYPQ/UBqVxiF+QgMTpY6x8caARjFws=,iv:FaedtgizjnpHT7cFqUVIaXv7E8B4XFMmwX1UPA/EzZE=,tag:n8s/+R0iwYpPkzImVN6E0Q==,type:str]
+    lastmodified: "2026-12-04T18:01:46Z"
+    mac: ENC[AES256_GCM,data:MLKiyi99O02/HadGnjsnx2B7/m+AuJQNetnTd7jcOK1HXlMrQ9D4+2pmFV4F7Z8/MIwi7g1WS1M9qv4wQBXAao8fIH+CjKmo9Wt5idNvRqng7vtJ02WMGnnbVYGO6/zLel2qyC9SJdoic82VOHfH+FNzJKKkHvaCikMGM13mgHU=,iv:s9ubzfaTm57KLR9vc+yToUkyd2sQya46tQntjtM3XYo=,tag:PqJEZG96OylaLIWkh6e5uw==,type:str]
     version: 3.13.3
