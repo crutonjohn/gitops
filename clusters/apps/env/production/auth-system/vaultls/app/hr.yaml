@@ -44,9 +44,8 @@ spec:
         containers:
           vaultls:
             image:
-              # TODO: Replace with your hardened image
-              repository: ghcr.io/crutonjohn/vaultls-hardened
-              tag: latest
+              repository: ghcr.io/crutonjohn/vaultls
+              tag: rolling
             env:
               TZ: America/New_York
               VAULTLS_URL: "https://${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}/"
