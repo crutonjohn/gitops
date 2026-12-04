@@ -28,10 +28,13 @@ spec:
   values:
     defaultPodOptions:
       securityContext:
-        runAsUser: ${APP_UID}
-        runAsGroup: ${APP_UID}
-        fsGroup: ${APP_UID}
+        runAsUser: 101
+        runAsGroup: 101
+        runAsNonRoot: true
+        fsGroup: 101
         fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
 
     controllers:
       vaultls:
@@ -41,13 +44,13 @@ spec:
         containers:
           vaultls:
             image:
-              repository: ghcr.io/7ritn/vaultls
+              # TODO: Replace with your hardened image
+              repository: ghcr.io/crutonjohn/vaultls-hardened
               tag: latest
             env:
               TZ: America/New_York
               VAULTLS_URL: "https://${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}/"
               VAULTLS_LOG_LEVEL: "info"
-              VAULTLS_INSECURE: "true"
             envFrom:
               - secretRef:
                   name: vaultls-secret
@@ -58,7 +61,7 @@ spec:
                 spec:
                   httpGet:
                     path: /
-                    port: 80
+                    port: 5173
                   initialDelaySeconds: 10
                   periodSeconds: 10
                   timeoutSeconds: 5
@@ -69,7 +72,7 @@ spec:
                 spec:
                   httpGet:
                     path: /
-                    port: 80
+                    port: 5173
                   initialDelaySeconds: 5
                   periodSeconds: 10
                   timeoutSeconds: 5
@@ -80,7 +83,7 @@ spec:
                 spec:
                   httpGet:
                     path: /
-                    port: 80
+                    port: 5173
                   initialDelaySeconds: 5
                   periodSeconds: 5
                   timeoutSeconds: 5
@@ -93,7 +96,7 @@ spec:
                 memory: 512Mi
             securityContext:
               allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: false
+              readOnlyRootFilesystem: true
               capabilities:
                 drop:
                   - ALL
@@ -104,7 +107,12 @@ spec:
         primary: true
         ports:
           http:
-            port: 80
+            port: 5173
+      crl:
+        controller: vaultls
+        ports:
+          http:
+            port: 2277
 
     ingress:
       vaultls:
@@ -122,6 +130,7 @@ spec:
           gandi.external-dns.kubernetes.io/hostname: *hostname
           traefik.ingress.kubernetes.io/router.entrypoints: websecure
           traefik.ingress.kubernetes.io/router.tls: "true"
+          traefik.ingress.kubernetes.io/router.middlewares: auth-system-oauth-auth@kubernetescrd,auth-system-oauth-errors@kubernetescrd
         className: traefik-external
         hosts:
           - host: *hostname
@@ -144,3 +153,7 @@ spec:
         size: 20Gi
         globalMounts:
           - path: /app/data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

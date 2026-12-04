@@ -31,7 +31,6 @@ spec:
     substitute:
       APP: *app
       INGRESSROUTE_SUBDOMAIN: "vaultls"
-      APP_UID: "5521"
     substituteFrom:
       - kind: Secret
         name: secrets-${CLUSTER_NAME}
