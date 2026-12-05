@@ -98,7 +98,9 @@ spec:
 
     # -- Additional environments variables on the output Deployment definition.
     # For extra OLLAMA env, please refer to https://github.com/ollama/ollama/blob/main/envconfig/config.go
-    extraEnv: []
+    extraEnv:
+      - name: HOME
+        value: "/home/ollama"
     #  - name: OLLAMA_DEBUG
     #    value: "1"
 
