@@ -5,7 +5,7 @@ metadata:
   name: pod-logging
 spec:
   mode: daemonset
-  image: otel/opentelemetry-collector-contrib:0.163.2
+  image: otel/opentelemetry-collector-contrib:0.166.0
   resources:
     limits:
       cpu: 500m
@@ -71,11 +71,19 @@ spec:
       debug: {}
       otlphttp:
         endpoint: "http://100.64.0.8:3100/otlp"
+        sending_queue:
+          queue_size:        1000
+          sizer:             requests
+          block_on_overflow: false
+          wait_for_result:   false
+          num_consumers:     10
+          batch:
+            enabled:         true
+            sizer:           items
+            min_size:        100
+            max_size:        1000
+            flush_timeout:   200ms
     processors:
-      batch:
-        send_batch_max_size: 8192
-        send_batch_size: 8192
-        timeout: 5s
       k8sattributes:
         extract:
           labels:
@@ -166,7 +174,6 @@ spec:
           processors:
             - k8sattributes
             - resourcedetection/env
-            - batch
           receivers:
             - filelog
       telemetry:
