@@ -25,13 +25,20 @@ spec:
   uninstall:
     keepHistory: false
   values:
+    defaultPodOptions:
+      securityContext:
+        runAsUser: ${APP_UID}
+        runAsGroup: ${APP_UID}
+        fsGroup: ${APP_UID}
+        fsGroupChangePolicy: OnRootMismatch
+        runAsNonRoot: true
     controllers:
       grocy:
         containers:
           grocy:
             image:
-              repository: linuxserver/grocy
-              tag: 4.7.1@sha256:d63bffe9afb2ef1a23fa7ce0749cdaeba9c169fb644b16eed270884a1b2f4ac9
+              repository: ghcr.io/crutonjohn/grocy
+              tag: rolling@sha256:63e535593ef814d969ffbc506c7ec33721d523cc10686792c75833977a24f902
             probes:
               liveness:
                 enabled: false
@@ -58,8 +65,6 @@ spec:
                   timeoutSeconds: 1
                   failureThreshold: 3
             env:
-              PUID: ${APP_UID}
-              GUID: ${APP_UID}
               TZ: America/New_York
             resources:
               requests:
@@ -68,20 +73,12 @@ spec:
               limits:
                 memory: 2Gi
             # LSIO so it's insecure
-            # securityContext:
-            #   allowPrivilegeEscalation: false
-            #   readOnlyRootFilesystem: false
-            #   capabilities:
-            #     drop:
-            #       - ALL
-            # capabilities:
-            #   drop:
-            #     - ALL
-            #   add:
-            #     - CHOWN
-            #     - DAC_OVERRIDE
-            #     - SETUID
-            #     - SETGID
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
 
     ingress:
       grocy:
