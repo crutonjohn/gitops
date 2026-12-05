@@ -86,7 +86,9 @@ spec:
               limits:
                 memory: 100M
             securityContext:
+              readOnlyRootFilesystem: true
               allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
 
     ingress:
       prowlarr:

@@ -68,8 +68,9 @@ spec:
               limits:
                 memory: 2048Mi
             securityContext:
+              readOnlyRootFilesystem: true
               allowPrivilegeEscalation: false
-
+              capabilities: { drop: ["ALL"] }
 
     persistence:
       config:

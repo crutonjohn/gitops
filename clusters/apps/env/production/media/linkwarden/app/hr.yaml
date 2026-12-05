@@ -72,7 +72,9 @@ spec:
               limits:
                 memory: 4200M
             securityContext:
+              readOnlyRootFilesystem: true
               allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
 
     ingress:
       linkwarden:

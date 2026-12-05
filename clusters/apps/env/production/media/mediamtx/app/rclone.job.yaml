@@ -50,6 +50,13 @@ spec:
                   mountPath: /ca.crt
                   subPath: ca.crt
                   readOnly: true
+              securityContext:
+                allowPrivilegeEscalation: false
+          securityContext:
+            fsGroup: 8008
+            runAsGroup: 8008
+            runAsNonRoot: true
+            runAsUser: 8008
           volumes:
             - name: heyjohn-internal-ca
               secret:

@@ -60,7 +60,9 @@ spec:
               limits:
                 memory: 2000M
             securityContext:
+              readOnlyRootFilesystem: true
               allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
 
     service:
       audiobookshelf:
