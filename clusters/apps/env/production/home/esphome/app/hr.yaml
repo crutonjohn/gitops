@@ -70,33 +70,6 @@ spec:
               allowPrivilegeEscalation: false
               capabilities: { drop: ["ALL"] }
               seccompProfile: { type: "RuntimeDefault" }
-          code-server:
-            image:
-              repository: ghcr.io/coder/code-server
-              tag: 4.141.1@sha256:bfe06d7f36273d84a61d6bf2f9656b9f612f9c5c6fbb45ba5e19a29b42ded6f4
-            args:
-              - --auth
-              - none
-              - --disable-telemetry
-              - --disable-update-check
-              - --user-data-dir
-              - /config/.code-server
-              - --extensions-dir
-              - /config/.code-server
-              - --port
-              - "12321"
-              - /config
-            resources:
-              requests:
-                cpu: 10m
-                memory: 512Mi
-              limits:
-                memory: 1Gi
-            securityContext:
-              readOnlyRootFilesystem: true
-              allowPrivilegeEscalation: false
-              capabilities: { drop: ["ALL"] }
-              seccompProfile: { type: "RuntimeDefault" }
 
     ingress:
       esphome:
@@ -119,11 +92,6 @@ spec:
                 service:
                   name: esphome
                   port: 6052
-              - path: /codeserver
-                pathType: Prefix
-                service:
-                  name: esphome
-                  port: 12321
         tls:
           - secretName: heyjohn-wildcard-certificate
             hosts:
@@ -135,8 +103,6 @@ spec:
         ports:
           http:
             port: 6052
-          code-server:
-            port: 12321
 
     persistence:
       config:
@@ -159,12 +125,3 @@ spec:
           esphome:
             app:
               - path: /cache
-      deploy-key:
-        type: secret
-        name: esphome-deploykey
-        defaultMode: 256
-        advancedMounts:
-          esphome:
-            code-server:
-              - path: /home/coder/.ssh/id_ed25519
-                subPath: id_ed25519
