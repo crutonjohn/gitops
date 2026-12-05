@@ -50,15 +50,18 @@ spec:
         run: []
         create: []
         clean: false
-      mountPath: "/root/.ollama"
+      mountPath: "/home/ollama/.ollama"
     # -- Container Security Context
-    securityContext: {}
-      # capabilities:
-      #  drop:
-      #   - ALL
-      # readOnlyRootFilesystem: true
-      # runAsNonRoot: true
-      # runAsUser: 1000
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+      runAsNonRoot: true
+      runAsUser: ${APP_UID}
+      runAsGroup: ${APP_UID}
+      seccompProfile:
+        type: RuntimeDefault
     runtimeClassName: "nvidia"
     service:
       type: LoadBalancer
