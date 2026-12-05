@@ -31,15 +31,17 @@ spec:
         memory: 512Mi
       limits:
         memory: 6144Mi
-    podSecurityContext: &sc
-      fsGroup: ${APP_UID}
-      runAsNonRoot: true
+    podSecurityContext:
       runAsUser: ${APP_UID}
       runAsGroup: ${APP_UID}
+      fsGroup: ${APP_UID}
+      fsGroupChangePolicy: OnRootMismatch
+      runAsNonRoot: true
+    securityContext:
+      readOnlyRootFilesystem: true
       allowPrivilegeEscalation: false
-      readOnlyRootFilesystem: false
       capabilities: { drop: ["ALL"] }
-    securityContext: *sc
+      seccompProfile: { type: "RuntimeDefault" }
     container:
       cache: /data/container_cache
       cacheSize: 2
