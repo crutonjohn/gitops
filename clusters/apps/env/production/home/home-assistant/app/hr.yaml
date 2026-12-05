@@ -72,6 +72,7 @@ spec:
       securityContext:
         runAsUser: ${APP_UID}
         runAsGroup: ${APP_UID}
+        runAsNonRoot: true
         # supplementalGroups: [7575]
         fsGroup: ${APP_UID}
         fsGroupChangePolicy: OnRootMismatch

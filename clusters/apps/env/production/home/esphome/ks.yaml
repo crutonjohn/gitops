@@ -29,6 +29,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      APP_UID: "1656"
       INGRESSROUTE_SUBDOMAIN: "esphome"
     substituteFrom:
       - kind: Secret

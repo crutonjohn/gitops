@@ -32,6 +32,7 @@ spec:
         runAsGroup: ${APP_UID}
         fsGroup: ${APP_UID}
         fsGroupChangePolicy: OnRootMismatch
+        runAsNonRoot: true
     controllers:
       ${APP}:
         annotations:

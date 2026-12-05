@@ -33,6 +33,7 @@ spec:
         supplementalGroups: [7575]
         fsGroup: ${APP_UID}
         fsGroupChangePolicy: OnRootMismatch
+        runAsNonRoot: true
     controllers:
       bewcloud:
         annotations:
