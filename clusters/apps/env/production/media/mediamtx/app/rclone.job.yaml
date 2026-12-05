@@ -51,7 +51,10 @@ spec:
                   subPath: ca.crt
                   readOnly: true
               securityContext:
+                readOnlyRootFilesystem: true
                 allowPrivilegeEscalation: false
+                capabilities: { drop: ["ALL"] }
+                seccompProfile: { type: "RuntimeDefault" }
           securityContext:
             fsGroup: 8008
             runAsGroup: 8008
