@@ -123,3 +123,8 @@ spec:
         globalMounts:
           - path: /data
             readOnly: false
+      temp:
+        enabled: true
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
