@@ -49,8 +49,8 @@ spec:
           lidarr:
             nameOverride: lidarr
             image:
-              repository: ghcr.io/crutonjohn/lidarr-plugins
-              tag: rolling@sha256:cbc19c6184b7655089a16593ad8f1b89d1da8f4e81dd450e3c194b9e4905f699
+              repository: ghcr.io/crutonjohn/lidarr
+              tag: rolling@sha256:0d4e213430ee83d1c60334729ddec74cad60c58c7f16ec4847b18135ae787846
               pullPolicy: IfNotPresent
             envFrom: *envFrom
             probes:
