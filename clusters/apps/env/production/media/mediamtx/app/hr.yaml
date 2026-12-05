@@ -63,6 +63,7 @@ spec:
               readOnlyRootFilesystem: true
               allowPrivilegeEscalation: false
               capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
 
     service:
       mediamtx-tcp:
