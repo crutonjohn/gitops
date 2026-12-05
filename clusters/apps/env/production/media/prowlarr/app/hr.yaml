@@ -58,6 +58,12 @@ spec:
                 memory: 863M
               limits:
                 memory: 2538M
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
           metrics:
             nameOverride: metrics
             dependsOn: [prowlarr]
