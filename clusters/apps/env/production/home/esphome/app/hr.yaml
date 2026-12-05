@@ -65,11 +65,10 @@ spec:
               limits:
                 memory: 5Gi
             securityContext:
-              allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
-              capabilities:
-                drop:
-                  - ALL
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
           code-server:
             image:
               repository: ghcr.io/coder/code-server

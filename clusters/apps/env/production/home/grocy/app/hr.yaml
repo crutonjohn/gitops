@@ -74,6 +74,14 @@ spec:
             #   capabilities:
             #     drop:
             #       - ALL
+            # capabilities:
+            #   drop:
+            #     - ALL
+            #   add:
+            #     - CHOWN
+            #     - DAC_OVERRIDE
+            #     - SETUID
+            #     - SETGID
 
     ingress:
       grocy:

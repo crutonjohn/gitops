@@ -65,6 +65,10 @@ spec:
               readiness: *probes
             securityContext:
               privileged: true
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
             resources:
               requests:
                 memory: 1024Mi

@@ -27,6 +27,12 @@ spec:
             envFrom:
               - secretRef:
                   name: immich-env
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
         strategy: RollingUpdate
         pod:
           annotations:
@@ -79,6 +85,12 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 6G
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
       dragonfly:
         containers:
           dragonfly:
@@ -123,6 +135,12 @@ spec:
                   periodSeconds: 10
                   timeoutSeconds: 1
                   failureThreshold: 60
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
       ml:
         strategy: RollingUpdate
         pod:
@@ -169,6 +187,12 @@ spec:
                   periodSeconds: 10
                   timeoutSeconds: 1
                   failureThreshold: 60
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
     service:
       immich:
         controller: immich

@@ -45,6 +45,12 @@ spec:
             envFrom: &envFrom
               - secretRef:
                   name: mealie-env
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
 
         containers:
           mealie:
@@ -110,11 +116,11 @@ spec:
               limits:
                 memory: 5Gi
             securityContext:
+              readOnlyRootFilesystem: true
               allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: false
-              capabilities:
-                drop:
-                  - ALL
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
 
     ingress:
       mealie:

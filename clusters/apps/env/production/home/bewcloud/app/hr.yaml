@@ -46,6 +46,11 @@ spec:
             envFrom: &envFrom
               - secretRef:
                   name: bewcloud-env
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
 
         containers:
           bewcloud:
@@ -106,11 +111,10 @@ spec:
               limits:
                 memory: 20Gi
             securityContext:
+              readOnlyRootFilesystem: true
               allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: false
-              capabilities:
-                drop:
-                  - ALL
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
 
     ingress:
       bewcloud:

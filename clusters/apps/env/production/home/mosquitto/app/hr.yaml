@@ -27,11 +27,10 @@ spec:
   values:
     defaultPodOptions:
       securityContext:
-        fsGroup: ${APP_UID}
-        runAsNonRoot: true
         runAsUser: ${APP_UID}
         runAsGroup: ${APP_UID}
-
+        fsGroup: ${APP_UID}
+        fsGroupChangePolicy: OnRootMismatch
     controllers:
       mosquitto:
         type: deployment
@@ -43,6 +42,12 @@ spec:
               pullPolicy: IfNotPresent
             command: ["/bin/sh", "-c"]
             args: ["cp -v /mosquitto_secret/* /mosquitto/external_config/ && mosquitto_passwd -U /mosquitto/external_config/mosquitto_pwd"]
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
         containers:
           mosquitto:
             nameOverride: mosquitto
@@ -64,6 +69,12 @@ spec:
                 memory: 50Mi
               limits:
                 memory: 150Mi
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
 
     service:
       mosquitto:
