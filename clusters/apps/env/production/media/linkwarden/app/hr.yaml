@@ -47,6 +47,11 @@ spec:
             envFrom: &envFrom
               - secretRef:
                   name: linkwarden-env
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
 
         containers:
           linkwarden:

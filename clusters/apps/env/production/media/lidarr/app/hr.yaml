@@ -44,6 +44,12 @@ spec:
             envFrom: &envFrom
               - secretRef:
                   name: lidarr-secret
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
 
         containers:
           lidarr:
