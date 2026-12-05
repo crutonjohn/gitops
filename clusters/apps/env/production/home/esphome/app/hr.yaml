@@ -26,6 +26,13 @@ spec:
     keepHistory: false
 
   values:
+    defaultPodOptions:
+      securityContext:
+        runAsUser: ${APP_UID}
+        runAsGroup: ${APP_UID}
+        fsGroup: ${APP_UID}
+        fsGroupChangePolicy: OnRootMismatch
+        runAsNonRoot: true
     controllers:
       esphome:
         annotations:
@@ -40,12 +47,6 @@ spec:
                 "mac": "02:0d:1c:2e:64:c5",
                 "ips": ["192.168.134.110/24"]
               }]
-          securityContext:
-            runAsUser: ${APP_UID}
-            runAsGroup: ${APP_UID}
-            fsGroup: ${APP_UID}
-            fsGroupChangePolicy: OnRootMismatch
-            runAsNonRoot: true
         containers:
           app:
             image:
@@ -88,8 +89,15 @@ spec:
             resources:
               requests:
                 cpu: 10m
-              limits:
                 memory: 512Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
     ingress:
       esphome:
         enabled: true
