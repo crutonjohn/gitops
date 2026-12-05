@@ -178,3 +178,8 @@ spec:
               - path: /app/slskd.yml
                 readOnly: false
                 subPath: slskd.yml
+      temp:
+        enabled: true
+        type: emptyDir
+        globalMounts:
+          - path: /.net

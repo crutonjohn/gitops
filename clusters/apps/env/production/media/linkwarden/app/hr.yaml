@@ -128,3 +128,8 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /data/.yarn
+      temp:
+        enabled: true
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
