@@ -86,6 +86,12 @@ spec:
         enabled: true
         existingClaim: "music-library-smb"
 
+      temp:
+        enabled: true
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+
     ingress:
       navidrome:
         enabled: true
