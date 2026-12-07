@@ -50,7 +50,7 @@ spec:
         run: []
         create: []
         clean: false
-      mountPath: "/home/ollama/.ollama"
+      mountPath: "/home/ollama"
     # -- Container Security Context
     securityContext:
       allowPrivilegeEscalation: false
