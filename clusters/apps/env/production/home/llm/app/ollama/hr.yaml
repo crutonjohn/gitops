@@ -58,8 +58,8 @@ spec:
         drop:
           - ALL
       runAsNonRoot: true
-      runAsUser: ${APP_UID}
-      runAsGroup: ${APP_UID}
+      runAsUser: 1000
+      runAsGroup: 1000
       seccompProfile:
         type: RuntimeDefault
     runtimeClassName: "nvidia"
