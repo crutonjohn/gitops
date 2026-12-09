@@ -50,18 +50,15 @@ spec:
         run: []
         create: []
         clean: false
-      mountPath: "/home/ollama"
+      mountPath: "/root/.ollama"
     # -- Container Security Context
-    securityContext:
-      allowPrivilegeEscalation: false
-      capabilities:
-        drop:
-          - ALL
-      runAsNonRoot: true
-      runAsUser: 1000
-      runAsGroup: 1000
-      seccompProfile:
-        type: RuntimeDefault
+    securityContext: {}
+      # capabilities:
+      #  drop:
+      #   - ALL
+      # readOnlyRootFilesystem: true
+      # runAsNonRoot: true
+      # runAsUser: 1000
     runtimeClassName: "nvidia"
     service:
       type: LoadBalancer
@@ -98,9 +95,7 @@ spec:
 
     # -- Additional environments variables on the output Deployment definition.
     # For extra OLLAMA env, please refer to https://github.com/ollama/ollama/blob/main/envconfig/config.go
-    extraEnv:
-      - name: HOME
-        value: "/home/ollama"
+    extraEnv: []
     #  - name: OLLAMA_DEBUG
     #    value: "1"
 
