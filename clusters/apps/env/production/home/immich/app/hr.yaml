@@ -96,7 +96,7 @@ spec:
           dragonfly:
             image:
               repository: docker.dragonflydb.io/dragonflydb/dragonfly
-              tag: v2.0.2@sha256:061f00b201b58e12f974e4e96c761a881ee1c05e9d8ee967466a604b7299753b
+              tag: v2.2.0@sha256:563b19c32763003629516770f6123fbd04b18eaa4946d24f51394a9239652dfa
             env:
               TZ: "${LOCAL_TIMEZONE}"
             args:
