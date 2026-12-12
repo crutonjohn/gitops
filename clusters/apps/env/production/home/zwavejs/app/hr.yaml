@@ -39,7 +39,7 @@ spec:
             nameOverride: zwavejs
             image:
               repository: zwavejs/zwave-js-ui
-              tag: 11.25.1@sha256:52462f5cb50bd877f257947fa7c8c14c1b4f57140fc1043175c5742a3f18586e
+              tag: 11.28.0@sha256:c57c3d822a232d8ac8f3486924c69ea31922be6306fe521f09defb94811d453a
             env:
               TZ: America/New_York
               ZWAVEJS_DATA: /usr/src/app/store
