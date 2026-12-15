@@ -25,7 +25,7 @@ spec:
           restartPolicy: Never
           containers:
             - name: ddns-client
-              image: ghcr.io/timothyye/godns:v3.4.6@sha256:c11217b895b82d999e1d0d5463710fa9687f933182b5f169af6ab1cf5c715879
+              image: ghcr.io/timothyye/godns:v3.4.8@sha256:e0738934a67d696f405552a8e5f03ffaa759994edd29f498e8269703551a02cf
               volumeMounts:
                 - name: ddns-config
                   mountPath: /config.json
