@@ -82,12 +82,24 @@ spec:
         SYNC_INTERVAL_SECONDS: "1800"
         GC_SIDECAR_ENABLED: "true"
         # Auth: local accounts; session cookies are Secure (TLS ingress)
-        AUTH_MODE: local
+        AUTH_MODE: "steam"
         COOKIE_SECURE: "true"
         # Base URL used in invite links, e.g. https://leetish.example.com
         PUBLIC_URL: "https://${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}"
         # The API Service is cluster-internal behind the ingress/frontend proxy
         FORWARDED_ALLOW_IPS: "*"
+
+    auth:
+      # -- 64-bit Steam IDs (quoted strings) that are always admins. They can sign in
+      # without an invite and can't be demoted or disabled from the UI; remove an ID
+      # here to take admin away. Find yours at https://steamid.io (steamID64).
+      # Rendered as LEETISH_ADMIN_STEAM_IDS in the ConfigMap.
+      adminSteamIds:
+        - "76561198017660866"
+        - "76561198191486363"
+        - "76561198027777336"
+        - "76561197972688588"
+        - "76561198245787564"
 
     # -- Downloader worker configuration
     downloader:
@@ -293,6 +305,8 @@ spec:
     gcSidecar:
       # -- Enable GC sidecar deployment
       enabled: true
+      env:
+        STEAM_BOT_PERSONA: invisible
 
       # -- Number of replicas (should be 1 - Steam limits concurrent logins)
       replicaCount: 1
