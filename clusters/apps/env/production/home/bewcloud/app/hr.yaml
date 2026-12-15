@@ -57,7 +57,7 @@ spec:
           bewcloud:
             image:
               repository: ghcr.io/bewcloud/bewcloud
-              tag: v4.21.0@sha256:fa6664d0a0ffe34f2a007d750f746f28e5436603337c4f238b10f53fb4f99781
+              tag: v4.26.0@sha256:cfb3bddc4fa6531c925f28675ce9f63045475710115bb8c36038685e9594532d
             probes:
               liveness:
                 enabled: false
