@@ -1,0 +1,87 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.raspbernetes.com/helm.toolkit.fluxcd.io/helmrelease_v2beta1.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: pocket-id
+spec:
+  interval: 12h
+  chartRef:
+    kind: OCIRepository
+    name: pocket-id
+  install:
+    timeout: 10m
+    replace: true
+    crds: CreateReplace
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      remediateLastFailure: true
+      retries: 3
+      strategy: rollback
+    cleanupOnFail: true
+    crds: CreateReplace
+  test:
+    enable: true
+  rollback:
+    recreate: true
+    force: true
+    cleanupOnFail: true
+  uninstall:
+    keepHistory: false
+  maxHistory: 3
+  values:
+    # The URL users reach Pocket ID at
+    appUrl: "https://${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}"
+    env: {}
+    # Use existing secret for sensitive values
+    existingSecret: pocket-id-secret
+
+    # Pocket ID runs in high-availability mode, so the replicas are replaced one by one on an upgrade
+    # They reach each other on UDP port 1414, which a NetworkPolicy must allow between them
+    # The chart runs at most 4 replicas
+    replicaCount: 2
+
+    image:
+      repository: ghcr.io/pocket-id/pocket-id
+      pullPolicy: IfNotPresent
+
+    # Disable persistence since FILE_BACKEND=database
+    persistence:
+      existingClaim: ""
+      size: 1Gi
+
+    service:
+      type: ClusterIP
+      port: 1411
+
+    # Disable built-in ingress
+    ingress:
+      enabled: false
+
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: ${APP_UID}
+      runAsGroup: ${APP_UID}
+      fsGroup: ${APP_UID}
+      seccompProfile:
+        type: RuntimeDefault
+
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+
+    podAnnotations:
+      reloader.stakater.com/auto: "true"
