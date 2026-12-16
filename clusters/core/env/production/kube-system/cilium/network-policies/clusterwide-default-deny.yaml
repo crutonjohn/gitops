@@ -1,0 +1,35 @@
+---
+# Cluster-wide default-deny policy
+#
+# With PolicyAuditMode=enable on Cilium agents, this policy will:
+# - LOG all traffic that would be denied (verdict: AUDIT)
+# - NOT actually block any traffic
+#
+# Monitor with: hubble observe --verdict AUDIT
+#
+# Workflow:
+# 1. Leave PolicyAuditMode enabled, observe traffic patterns for 1-2 weeks
+# 2. Create namespace-specific allow policies based on observed traffic
+# 3. Disable PolicyAuditMode to enforce: cilium config PolicyAuditMode=disable
+#
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  description: "Default deny all ingress traffic (audit mode active)"
+  endpointSelector: {}
+  ingressDeny:
+    - fromEntities:
+        - all
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: default-deny-egress
+spec:
+  description: "Default deny all egress traffic (audit mode active)"
+  endpointSelector: {}
+  egressDeny:
+    - toEntities:
+        - all

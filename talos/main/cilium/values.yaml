@@ -15,6 +15,7 @@ bgpControlPlane:
   enabled: true
 externalIPs:
   enabled: true
+policyAuditMode: true
 bpf:
   masquerade: true
 # podAnnotations:
