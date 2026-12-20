@@ -247,6 +247,20 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
+      nginx:
+        enabled: true
+        type: emptyDir
+        advancedMounts:
+          romm:
+            romm:
+              - path: /etc/nginx/conf.d
+      run:
+        enabled: true
+        type: emptyDir
+        advancedMounts:
+          romm:
+            romm:
+              - path: /run
       cache:
         enabled: true
         type: emptyDir
