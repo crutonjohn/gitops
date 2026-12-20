@@ -223,7 +223,7 @@ spec:
           gandi.external-dns.kubernetes.io/target: ${DYNAMIC_DOMAIN}
           gandi.external-dns.kubernetes.io/hostname: *hostname
           traefik.ingress.kubernetes.io/router.entrypoints: websecure
-        className: traefik-internal
+        className: traefik-external
         hosts:
           - host: &hostname ${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}
             paths:
