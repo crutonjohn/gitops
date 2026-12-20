@@ -7,3 +7,4 @@ resources:
   - ./windrose/ks.yaml
   - ./leetish/ks.yaml
   - ./romm/ks.yaml
+  - talos-smb-cred.enc.yaml
