@@ -60,6 +60,7 @@ spec:
               tag: 5.5.2
             env:
               TZ: "${LOCAL_TIMEZONE}"
+              S6_READ_ONLY_ROOT: "1"
               # Core
               ROMM_BASE_PATH: /romm
               ROMM_BASE_URL: "https://${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}"
