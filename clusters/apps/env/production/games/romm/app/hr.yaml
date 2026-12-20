@@ -1,0 +1,255 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/common-3.1.0/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ${APP}
+spec:
+  interval: 12h
+  chart:
+    spec:
+      chart: app-template
+      version: 3.1.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-charts
+        namespace: flux-system
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+
+  values:
+    defaultPodOptions:
+      securityContext:
+        runAsUser: ${APP_UID}
+        runAsGroup: ${APP_UID}
+        fsGroup: ${APP_UID}
+        fsGroupChangePolicy: OnRootMismatch
+        runAsNonRoot: true
+
+    controllers:
+      romm:
+        annotations:
+          secret.reloader.stakater.com/reload: romm-env
+
+        initContainers:
+          init-db:
+            image:
+              repository: ghcr.io/onedr0p/postgres-init
+              tag: 17.4
+            envFrom: &envFrom
+              - secretRef:
+                  name: romm-env
+            securityContext: &securityContext
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
+        containers:
+          romm:
+            image:
+              repository: rommapp/romm
+              tag: 5.5.2
+            env:
+              TZ: "${LOCAL_TIMEZONE}"
+              # Core
+              ROMM_BASE_PATH: /romm
+              ROMM_BASE_URL: "https://${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}"
+              ROMM_PORT: &port 8080
+              # Database
+              ROMM_DB_DRIVER: postgresql
+              DB_HOST:
+                valueFrom:
+                  secretKeyRef:
+                    name: romm-env
+                    key: INIT_POSTGRES_HOST
+              DB_PORT:
+                valueFrom:
+                  secretKeyRef:
+                    name: romm-env
+                    key: INIT_POSTGRES_PORT
+              DB_NAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: romm-env
+                    key: INIT_POSTGRES_DBNAME
+              DB_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: romm-env
+                    key: INIT_POSTGRES_USER
+              DB_PASSWD:
+                valueFrom:
+                  secretKeyRef:
+                    name: romm-env
+                    key: INIT_POSTGRES_PASS
+              REDIS_HOST: localhost
+              REDIS_PORT: 6379
+            envFrom: *envFrom
+            probes:
+              liveness:
+                enabled: true
+                type: HTTP
+                path: /api/heartbeat
+                spec:
+                  initialDelaySeconds: 30
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                type: HTTP
+                path: /api/heartbeat
+                spec:
+                  initialDelaySeconds: 10
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                type: HTTP
+                path: /api/heartbeat
+                spec:
+                  initialDelaySeconds: 10
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 30
+            resources:
+              requests:
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                memory: 6Gi
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
+          valkey:
+            image:
+              repository: docker.io/valkey/valkey
+              tag: 8-alpine
+            args:
+              - valkey-server
+              - --appendonly
+              - "yes"
+              - --save
+              - "60"
+              - "1"
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - sh
+                      - -c
+                      - valkey-cli ping | grep -q PONG
+                  initialDelaySeconds: 10
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - sh
+                      - -c
+                      - valkey-cli ping | grep -q PONG
+                  initialDelaySeconds: 5
+                  periodSeconds: 5
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              readOnlyRootFilesystem: false
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
+    service:
+      romm:
+        controller: romm
+        ports:
+          http:
+            port: *port
+
+    ingress:
+      romm:
+        enabled: true
+        annotations:
+          external-dns/public: "true"
+          opn.internal-dns.kubernetes.io/target: &target external-ingress.${SECRET_DOMAIN}
+          opn.internal-dns.kubernetes.io/hostname: &hostname ${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}
+          pi.internal-dns.kubernetes.io/target: *target
+          pi.internal-dns.kubernetes.io/hostname: *hostname
+          gandi.external-dns.kubernetes.io/target: ${DYNAMIC_DOMAIN}
+          gandi.external-dns.kubernetes.io/hostname: *hostname
+          traefik.ingress.kubernetes.io/router.entrypoints: websecure
+        className: traefik-internal
+        hosts:
+          - host: &hostname ${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: romm
+                  port: http
+        tls:
+          - secretName: heyjohn-wildcard-certificate
+            hosts:
+              - *hostname
+
+    persistence:
+      library:
+        enabled: true
+        existingClaim: "retro-game-library-smb"
+        globalMounts:
+          - path: /romm/library
+      resources:
+        enabled: true
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 10Gi
+        storageClass: codex-block
+        globalMounts:
+          - path: /romm/resources
+      valkey-data:
+        enabled: true
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 1Gi
+        storageClass: codex-block
+        advancedMounts:
+          romm:
+            valkey:
+              - path: /data
+      tmp:
+        enabled: true
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      cache:
+        enabled: true
+        type: emptyDir
+        advancedMounts:
+          romm:
+            romm:
+              - path: /romm/.cache

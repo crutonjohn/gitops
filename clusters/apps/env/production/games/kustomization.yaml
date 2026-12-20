@@ -6,3 +6,4 @@ resources:
   - ./foundry-vtt/ks.yaml
   - ./windrose/ks.yaml
   - ./leetish/ks.yaml
+  - ./romm/ks.yaml
