@@ -53,6 +53,25 @@ spec:
               capabilities: { drop: ["ALL"] }
               seccompProfile: { type: "RuntimeDefault" }
 
+          fix-permissions:
+            image:
+              repository: busybox
+              tag: latest
+            command:
+              - sh
+              - -c
+              - |
+                chown -R 1000:1000 /run /tmp /romm/.cache /etc/nginx/conf.d
+            securityContext:
+              runAsUser: 0
+              runAsNonRoot: false
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+                add: ["CHOWN"]
+              seccompProfile: { type: "RuntimeDefault" }
+
         containers:
           romm:
             image:
@@ -252,6 +271,8 @@ spec:
         type: emptyDir
         advancedMounts:
           romm:
+            fix-permissions:
+              - path: /etc/nginx/conf.d
             romm:
               - path: /etc/nginx/conf.d
       run:
@@ -259,6 +280,8 @@ spec:
         type: emptyDir
         advancedMounts:
           romm:
+            fix-permissions:
+              - path: /run
             romm:
               - path: /run
       cache:
@@ -266,5 +289,7 @@ spec:
         type: emptyDir
         advancedMounts:
           romm:
+            fix-permissions:
+              - path: /romm/.cache
             romm:
               - path: /romm/.cache
