@@ -31,7 +31,7 @@ spec:
     substitute:
       APP: *app
       APP_UID: "1000"
-      INGRESSROUTE_SUBDOMAIN: "roms"
+      INGRESSROUTE_SUBDOMAIN: *app
     substituteFrom:
       - kind: Secret
         name: secrets-${CLUSTER_NAME}
