@@ -113,6 +113,7 @@ spec:
                     key: INIT_POSTGRES_PASS
               REDIS_HOST: localhost
               REDIS_PORT: 6379
+              STEAM_API_ENABLED: true
             envFrom: *envFrom
             probes:
               liveness:
