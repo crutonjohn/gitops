@@ -158,7 +158,7 @@ spec:
           valkey:
             image:
               repository: docker.io/valkey/valkey
-              tag: 8-alpine
+              tag: 9-alpine
             args:
               - valkey-server
               - --appendonly
