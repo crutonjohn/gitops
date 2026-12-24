@@ -41,7 +41,7 @@ spec:
             nameOverride: mediamtx
             image:
               repository: bluenviron/mediamtx
-              tag: 1-ffmpeg@sha256:60dfca38d79bdf40b608011396ef4f0ed8435c8d5419d99776dee0d0964d180e
+              tag: 1-ffmpeg@sha256:5eaaa67d61e2202458684c8b7da2c4f91f9536970a69db37858b3044a8b016d0
             env:
               TZ: America/New_York
               MTX_RTSPTRANSPORTS: "tcp,udp"
