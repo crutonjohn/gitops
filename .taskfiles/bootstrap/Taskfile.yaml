@@ -1,0 +1,408 @@
+---
+version: "3"
+
+vars:
+  APPS_DIR: "{{.ROOT_DIR}}/clusters/apps/env/production"
+
+tasks:
+  app:
+    desc: Bootstrap a new app with app-template chart
+    summary: |
+      Creates the directory structure and template files for a new app deployment.
+
+      Required vars:
+        - NAME: App name (e.g., romm)
+        - NAMESPACE: Target namespace (e.g., games, home, media)
+
+      Optional vars:
+        - SUBDOMAIN: Ingress subdomain (defaults to NAME)
+        - APP_UID: User/group ID (defaults to 1000)
+        - CHART_VERSION: app-template version (defaults to 3.1.0)
+        - STORAGE_CLASS: PVC storage class (defaults to codex-block)
+        - WITH_DB: Include postgres-init (true/false, defaults to false)
+        - WITH_VALKEY: Include valkey sidecar (true/false, defaults to false)
+        - WITH_OIDC: Include OIDC config (true/false, defaults to false)
+        - INGRESS_CLASS: traefik-internal or traefik-external (defaults to traefik-internal)
+
+      Example:
+        task bootstrap:app NAME=myapp NAMESPACE=home WITH_DB=true WITH_VALKEY=true
+    vars:
+      NAME: '{{.NAME}}'
+      NAMESPACE: '{{.NAMESPACE}}'
+      SUBDOMAIN: '{{.SUBDOMAIN | default .NAME}}'
+      APP_UID: '{{.APP_UID | default "1000"}}'
+      CHART_VERSION: '{{.CHART_VERSION | default "3.1.0"}}'
+      STORAGE_CLASS: '{{.STORAGE_CLASS | default "codex-block"}}'
+      WITH_DB: '{{.WITH_DB | default "false"}}'
+      WITH_VALKEY: '{{.WITH_VALKEY | default "false"}}'
+      WITH_OIDC: '{{.WITH_OIDC | default "false"}}'
+      INGRESS_CLASS: '{{.INGRESS_CLASS | default "traefik-internal"}}'
+      APP_DIR: '{{.APPS_DIR}}/{{.NAMESPACE}}/{{.NAME}}'
+    preconditions:
+      - sh: '[ -n "{{.NAME}}" ]'
+        msg: "NAME is required"
+      - sh: '[ -n "{{.NAMESPACE}}" ]'
+        msg: "NAMESPACE is required"
+      - sh: '[ ! -d "{{.APP_DIR}}" ]'
+        msg: "App directory already exists: {{.APP_DIR}}"
+    cmds:
+      - mkdir -p "{{.APP_DIR}}/app"
+      - task: :bootstrap:_create-ks
+        vars: { NAME: "{{.NAME}}", NAMESPACE: "{{.NAMESPACE}}", SUBDOMAIN: "{{.SUBDOMAIN}}", APP_UID: "{{.APP_UID}}", APP_DIR: "{{.APP_DIR}}", WITH_DB: "{{.WITH_DB}}" }
+      - task: :bootstrap:_create-kustomization
+        vars: { APP_DIR: "{{.APP_DIR}}" }
+      - task: :bootstrap:_create-hr
+        vars: { NAME: "{{.NAME}}", CHART_VERSION: "{{.CHART_VERSION}}", STORAGE_CLASS: "{{.STORAGE_CLASS}}", WITH_DB: "{{.WITH_DB}}", WITH_VALKEY: "{{.WITH_VALKEY}}", WITH_OIDC: "{{.WITH_OIDC}}", APP_DIR: "{{.APP_DIR}}" }
+      - task: :bootstrap:_create-secret
+        vars: { NAME: "{{.NAME}}", WITH_DB: "{{.WITH_DB}}", WITH_OIDC: "{{.WITH_OIDC}}", APP_DIR: "{{.APP_DIR}}" }
+      - task: :bootstrap:_create-ingressroute
+        vars: { INGRESS_CLASS: "{{.INGRESS_CLASS}}", APP_DIR: "{{.APP_DIR}}" }
+      - echo ""
+      - echo "✅ App scaffolding created at {{.APP_DIR}}"
+      - echo ""
+      - echo "Next steps:"
+      - echo "  1. Update {{.APP_DIR}}/app/hr.yaml with your app's image and config"
+      - echo "  2. Fill in secrets in {{.APP_DIR}}/app/secret.enc.yaml"
+      - echo "  3. Encrypt secrets: sops --encrypt --in-place {{.APP_DIR}}/app/secret.enc.yaml"
+      - echo "  4. Add to namespace kustomization: {{.APPS_DIR}}/{{.NAMESPACE}}/kustomization.yaml"
+      - echo "  5. Commit and push"
+
+  _create-ks:
+    internal: true
+    cmds:
+      - |
+        cat > "{{.APP_DIR}}/ks.yaml" << 'EOF'
+        ---
+        # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/b732974574feddffd85a2f759d9c156e6cb06ddb/kustomization-kustomize-v1.json
+        apiVersion: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        metadata:
+          name: &app {{.NAME}}
+          namespace: flux-system
+        spec:
+          targetNamespace: {{.NAMESPACE}}
+          commonMetadata:
+            labels:
+              app.kubernetes.io/name: *app
+          path: ./clusters/apps/env/production/{{.NAMESPACE}}/{{.NAME}}/app
+          prune: true
+          sourceRef:
+            kind: GitRepository
+            name: gitops-main
+          wait: false
+          interval: 30m
+          retryInterval: 1m
+          timeout: 5m
+          decryption:
+            provider: sops
+            secretRef:
+              name: sops-aws
+          {{- if eq .WITH_DB "true" }}
+          dependsOn:
+            - name: cnpg-cluster
+            - name: traefik-internal
+          {{- end }}
+          postBuild:
+            substitute:
+              APP: *app
+              APP_UID: "{{.APP_UID}}"
+              INGRESSROUTE_SUBDOMAIN: "{{.SUBDOMAIN}}"
+            substituteFrom:
+              - kind: Secret
+                name: secrets-${CLUSTER_NAME}
+              - kind: Secret
+                name: secrets-generic
+              - kind: ConfigMap
+                name: settings-generic
+              - kind: ConfigMap
+                name: settings-${CLUSTER_NAME}
+        EOF
+
+  _create-kustomization:
+    internal: true
+    cmds:
+      - |
+        cat > "{{.APP_DIR}}/app/kustomization.yaml" << 'EOF'
+        ---
+        apiVersion: kustomize.config.k8s.io/v1beta1
+        kind: Kustomization
+        resources:
+          - hr.yaml
+          - secret.enc.yaml
+          - ingressroute.yaml
+        EOF
+
+  _create-hr:
+    internal: true
+    cmds:
+      - |
+        cat > "{{.APP_DIR}}/app/hr.yaml" << 'EOF'
+        ---
+        # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/common-3.1.0/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+        apiVersion: helm.toolkit.fluxcd.io/v2
+        kind: HelmRelease
+        metadata:
+          name: ${APP}
+        spec:
+          interval: 12h
+          chart:
+            spec:
+              chart: app-template
+              version: {{.CHART_VERSION}}
+              sourceRef:
+                kind: HelmRepository
+                name: bjw-s-charts
+                namespace: flux-system
+          maxHistory: 2
+          install:
+            remediation:
+              retries: 3
+          upgrade:
+            cleanupOnFail: true
+            remediation:
+              retries: 3
+          uninstall:
+            keepHistory: false
+
+          values:
+            defaultPodOptions:
+              securityContext:
+                runAsUser: ${APP_UID}
+                runAsGroup: ${APP_UID}
+                fsGroup: ${APP_UID}
+                fsGroupChangePolicy: OnRootMismatch
+                runAsNonRoot: true
+
+            controllers:
+              main:
+                annotations:
+                  secret.reloader.stakater.com/reload: ${APP}-env
+        {{- if eq .WITH_DB "true" }}
+
+                initContainers:
+                  init-db:
+                    image:
+                      repository: ghcr.io/onedr0p/postgres-init
+                      tag: 17.4
+                    envFrom: &envFrom
+                      - secretRef:
+                          name: ${APP}-env
+                    securityContext: &securityContext
+                      readOnlyRootFilesystem: true
+                      allowPrivilegeEscalation: false
+                      capabilities: { drop: ["ALL"] }
+                      seccompProfile: { type: "RuntimeDefault" }
+        {{- end }}
+
+                containers:
+                  main:
+                    image:
+                      repository: TODO_REPOSITORY
+                      tag: TODO_TAG
+                    env:
+                      TZ: "${LOCAL_TIMEZONE}"
+                      # TODO: Add your app's environment variables
+        {{- if eq .WITH_DB "true" }}
+                      # Database connection from secret
+                      DB_HOST:
+                        valueFrom:
+                          secretKeyRef:
+                            name: ${APP}-env
+                            key: INIT_POSTGRES_HOST
+                      DB_PORT:
+                        valueFrom:
+                          secretKeyRef:
+                            name: ${APP}-env
+                            key: INIT_POSTGRES_PORT
+                      DB_NAME:
+                        valueFrom:
+                          secretKeyRef:
+                            name: ${APP}-env
+                            key: INIT_POSTGRES_DBNAME
+                      DB_USER:
+                        valueFrom:
+                          secretKeyRef:
+                            name: ${APP}-env
+                            key: INIT_POSTGRES_USER
+                      DB_PASS:
+                        valueFrom:
+                          secretKeyRef:
+                            name: ${APP}-env
+                            key: INIT_POSTGRES_PASS
+        {{- end }}
+        {{- if eq .WITH_VALKEY "true" }}
+                      REDIS_HOST: localhost
+                      REDIS_PORT: 6379
+        {{- end }}
+                    envFrom:
+                      - secretRef:
+                          name: ${APP}-env
+                    probes:
+                      liveness:
+                        enabled: true
+                        type: HTTP
+                        path: /
+                        spec:
+                          initialDelaySeconds: 30
+                          periodSeconds: 10
+                      readiness:
+                        enabled: true
+                        type: HTTP
+                        path: /
+                      startup:
+                        enabled: true
+                        type: HTTP
+                        path: /
+                        spec:
+                          failureThreshold: 30
+                          periodSeconds: 5
+                    resources:
+                      requests:
+                        cpu: 50m
+                        memory: 256Mi
+                      limits:
+                        memory: 1Gi
+                    securityContext:
+                      readOnlyRootFilesystem: true
+                      allowPrivilegeEscalation: false
+                      capabilities: { drop: ["ALL"] }
+                      seccompProfile: { type: "RuntimeDefault" }
+        {{- if eq .WITH_VALKEY "true" }}
+
+                  valkey:
+                    image:
+                      repository: docker.io/valkey/valkey
+                      tag: 8-alpine
+                    args:
+                      - valkey-server
+                      - --appendonly
+                      - "yes"
+                    resources:
+                      requests:
+                        cpu: 10m
+                        memory: 64Mi
+                      limits:
+                        memory: 256Mi
+                    securityContext:
+                      readOnlyRootFilesystem: false
+                      allowPrivilegeEscalation: false
+                      capabilities: { drop: ["ALL"] }
+                      seccompProfile: { type: "RuntimeDefault" }
+        {{- end }}
+
+            service:
+              main:
+                controller: main
+                ports:
+                  http:
+                    port: 8080
+
+            ingress:
+              main:
+                enabled: true
+                className: {{.INGRESS_CLASS}}
+                hosts:
+                  - host: &hostname ${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}
+                    paths:
+                      - path: /
+                        pathType: Prefix
+                        service:
+                          identifier: main
+                          port: http
+                tls:
+                  - secretName: heyjohn-wildcard-certificate
+                    hosts:
+                      - *hostname
+
+            persistence:
+              data:
+                enabled: true
+                type: persistentVolumeClaim
+                accessMode: ReadWriteOnce
+                size: 10Gi
+                storageClass: {{.STORAGE_CLASS}}
+                globalMounts:
+                  - path: /data
+              tmp:
+                enabled: true
+                type: emptyDir
+                globalMounts:
+                  - path: /tmp
+        {{- if eq .WITH_VALKEY "true" }}
+              valkey-data:
+                enabled: true
+                type: persistentVolumeClaim
+                accessMode: ReadWriteOnce
+                size: 1Gi
+                storageClass: {{.STORAGE_CLASS}}
+                advancedMounts:
+                  main:
+                    valkey:
+                      - path: /data
+        {{- end }}
+        EOF
+
+  _create-secret:
+    internal: true
+    cmds:
+      - |
+        cat > "{{.APP_DIR}}/app/secret.enc.yaml" << 'EOF'
+        apiVersion: v1
+        kind: Secret
+        type: Opaque
+        metadata:
+          name: ${APP}-env
+        stringData:
+        {{- if eq .WITH_DB "true" }}
+          # PostgreSQL - postgres-init vars
+          INIT_POSTGRES_HOST: "postgres18-rw.database.svc.cluster.local"
+          INIT_POSTGRES_PORT: "5432"
+          INIT_POSTGRES_DBNAME: "{{.NAME}}"
+          INIT_POSTGRES_USER: "{{.NAME}}"
+          INIT_POSTGRES_PASS: "CHANGE_ME_BEFORE_ENCRYPTING"
+          INIT_POSTGRES_SUPER_USER: "postgres"
+          INIT_POSTGRES_SUPER_PASS: "CHANGE_ME_BEFORE_ENCRYPTING"
+        {{- end }}
+        {{- if eq .WITH_OIDC "true" }}
+          # OIDC credentials
+          OIDC_CLIENT_ID: "CHANGE_ME_BEFORE_ENCRYPTING"
+          OIDC_CLIENT_SECRET: "CHANGE_ME_BEFORE_ENCRYPTING"
+        {{- end }}
+          # TODO: Add your app's secrets
+          # APP_SECRET: "CHANGE_ME_BEFORE_ENCRYPTING"
+        EOF
+
+  _create-ingressroute:
+    internal: true
+    cmds:
+      - |
+        cat > "{{.APP_DIR}}/app/ingressroute.yaml" << 'EOF'
+        ---
+        apiVersion: traefik.io/v1alpha1
+        kind: IngressRoute
+        metadata:
+          name: ${INGRESSROUTE_SUBDOMAIN}
+          annotations:
+            kubernetes.io/ingress.class: "{{.INGRESS_CLASS}}"
+            external-dns.alpha.kubernetes.io/hostname: ${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}
+            external-dns.alpha.kubernetes.io/target: ${CLUSTER_LB_INGRESS_INTERNAL}
+        spec:
+          entryPoints:
+            - websecure
+          routes:
+            - kind: Rule
+              match: "Host(`${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}`)"
+              priority: 10
+              services:
+                - name: ${APP}
+                  port: 8080
+          tls:
+            secretName: heyjohn-wildcard-certificate
+            domains:
+              - main: ${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}
+        EOF
+
+  list-namespaces:
+    desc: List available app namespaces
+    cmds:
+      - ls -1 "{{.APPS_DIR}}"

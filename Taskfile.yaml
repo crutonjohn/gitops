@@ -22,6 +22,7 @@ includes:
   volsync: ".taskfiles/volsync"
   talos: ".taskfiles/talos"
   nvidia: ".taskfiles/nvidia"
+  bootstrap: ".taskfiles/bootstrap"
 
 tasks:
   default:
