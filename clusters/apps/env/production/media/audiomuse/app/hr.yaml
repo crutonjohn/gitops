@@ -1,0 +1,208 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ${APP}
+spec:
+  interval: 12h
+  chart:
+    spec:
+      chart: audiomuse-ai
+      version: 1.1.6
+      sourceRef:
+        kind: HelmRepository
+        name: audiomuse-ai-charts
+        namespace: flux-system
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    fullnameOverride: ${APP}
+    timezone: ${LOCAL_TIMEZONE}
+
+    image:
+      repository: ghcr.io/neptunehub/audiomuse-ai
+      tag: 3.8.4@sha256:567ee9eef893c5fe1a3b9a56de1de117d7b50a4c767f55448d609cbfacaac2e4
+      pullPolicy: IfNotPresent
+
+    flask:
+      replicaCount: 1
+      service:
+        type: ClusterIP
+        port: 8000
+      resources:
+        requests:
+          cpu: 50m
+          memory: 512Mi
+        limits:
+          memory: 4Gi
+
+    worker:
+      replicaCount: 1
+      resources:
+        requests:
+          cpu: 500m
+          memory: 2Gi
+        limits:
+          memory: 12Gi
+
+    # Valkey in place of redis (drop-in, RESP-compatible; REDIS_URL stays redis://).
+    # The chart still names the Deployment/Service "${APP}-redis".
+    redis:
+      enabled: true
+      image: docker.io/valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 512Mi
+
+    # CNPG (database namespace); DB/user are created by the init-db
+    # initContainer injected via postRenderers below.
+    postgres:
+      enabled: false
+      external:
+        host: postgres-rw.database.svc.cluster.local
+        port: 5432
+      existingSecret: audiomuse-env
+      existingSecretKeys:
+        user: INIT_POSTGRES_USER
+        password: INIT_POSTGRES_PASS
+        db: INIT_POSTGRES_DBNAME
+
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: ${APP_UID}
+      runAsGroup: ${APP_UID}
+      fsGroup: ${APP_UID}
+      seccompProfile: { type: "RuntimeDefault" }
+
+    containerSecurityContext:
+      runAsNonRoot: true
+      runAsUser: ${APP_UID}
+      runAsGroup: ${APP_UID}
+      readOnlyRootFilesystem: false
+      allowPrivilegeEscalation: false
+      capabilities: { drop: ["ALL"] }
+
+    ingress:
+      enabled: true
+      className: traefik-internal
+      annotations:
+        opn.internal-dns.kubernetes.io/target: &target internal-ingress.${SECRET_DOMAIN}
+        opn.internal-dns.kubernetes.io/hostname: &hostname ${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}
+        pi.internal-dns.kubernetes.io/target: *target
+        pi.internal-dns.kubernetes.io/hostname: *hostname
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
+      hosts:
+        - host: *hostname
+          paths:
+            - path: /
+              pathType: Prefix
+      tls:
+        - secretName: heyjohn-wildcard-certificate
+          hosts:
+            - *hostname
+
+  # The chart has no hooks for extra volumes/env/initContainers, so patch the
+  # rendered Deployments:
+  #  - /tmp emptyDir (supervisord socket/pid, NUMBA_CACHE_DIR)
+  #  - APP_DATA_DIR -> /tmp so ivf_cache/tls/plugins aren't written under /app
+  #    (owned by root in the image). Plugins are canonical in Postgres; PLUGINS_DIR
+  #    is a per-pod cache re-materialized (and pip deps reinstalled) at boot.
+  #  - init-db on flask to create the CNPG database/user
+  #  - non-root securityContext for the bundled valkey (chart sets none)
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: ${APP}-flask
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: ${APP}-flask
+              spec:
+                template:
+                  spec:
+                    initContainers:
+                      - name: init-db
+                        image: ghcr.io/onedr0p/postgres-init:16
+                        envFrom:
+                          - secretRef:
+                              name: audiomuse-env
+                        securityContext:
+                          readOnlyRootFilesystem: true
+                          allowPrivilegeEscalation: false
+                          capabilities: { drop: ["ALL"] }
+                    containers:
+                      - name: flask-app
+                        env:
+                          - name: APP_DATA_DIR
+                            value: /tmp/audiomuse
+                        volumeMounts:
+                          - name: tmp
+                            mountPath: /tmp
+                    volumes:
+                      - name: tmp
+                        emptyDir: {}
+          - target:
+              kind: Deployment
+              name: ${APP}-worker
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: ${APP}-worker
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: rq-worker
+                        env:
+                          - name: APP_DATA_DIR
+                            value: /tmp/audiomuse
+                        volumeMounts:
+                          - name: tmp
+                            mountPath: /tmp
+                    volumes:
+                      - name: tmp
+                        emptyDir: {}
+          - target:
+              kind: Deployment
+              name: ${APP}-redis
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: ${APP}-redis
+              spec:
+                template:
+                  spec:
+                    securityContext:
+                      runAsNonRoot: true
+                      runAsUser: 999
+                      runAsGroup: 999
+                      fsGroup: 999
+                      seccompProfile: { type: "RuntimeDefault" }
+                    containers:
+                      - name: redis
+                        securityContext:
+                          readOnlyRootFilesystem: true
+                          allowPrivilegeEscalation: false
+                          capabilities: { drop: ["ALL"] }
+                        volumeMounts:
+                          - name: data
+                            mountPath: /data
+                    volumes:
+                      - name: data
+                        emptyDir: {}

@@ -6,6 +6,7 @@ resources:
   - angelnu-charts.yaml
   - ark-server-charts.yaml
   - ark-server-charts-custom.yaml
+  - audiomuse-ai-charts.yaml
   - authentik-charts.yaml
   - backube-charts.yaml
   - bitnami-charts.yaml

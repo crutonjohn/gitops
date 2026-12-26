@@ -1,0 +1,23 @@
+# TODO: fill in values, then encrypt in place: sops -e -i audiomuse.enc.yaml
+apiVersion: v1
+kind: Secret
+type: Opaque
+metadata:
+    name: audiomuse-env
+stringData:
+    INIT_POSTGRES_HOST: ENC[AES256_GCM,data:tXubHcelikhXO9F+BGQTlCqL3Jhq4kozhTbeLEYv9tX1fpAZX64=,iv:m0wWhx4r4SV+SjypTJFyFcJo6DEdanw97x/eB8sRgs8=,tag:iBPSDlW28Zzo+Pn97kSWJQ==,type:str]
+    INIT_POSTGRES_PORT: ENC[AES256_GCM,data:3SsOSQ==,iv:O8zD5c0CUjOi+jpobVX5o4bSfIFcuV7eiH0eAKu1Yss=,tag:6yDbVIKbUlaWzBeQmZHXQg==,type:str]
+    INIT_POSTGRES_DBNAME: ENC[AES256_GCM,data:Hoj4eX/uYcgC,iv:TBucNQTnSlQ9tvlv8s1lHxrOLZTWt4M1YUnFMFhPUUM=,tag:iaaX1vdVmBi+2oZqG6/86w==,type:str]
+    INIT_POSTGRES_USER: ENC[AES256_GCM,data:EWuML3g1HqmM,iv:/LSTKrCXu0S6i8kX/j6pWf1CW75btF9N5j/LANNFf2M=,tag:T5R7n1iH7MfKVjaARUuwzA==,type:str]
+    INIT_POSTGRES_PASS: ENC[AES256_GCM,data:qtPFoD+zIgI+cXsEHoDc+osNGdq+PASayMcdvWay,iv:wSZh7qGg+6ZjCJFvCA0Qgq4I1h8voJh3yRACH3CMyKg=,tag:VYwTe83/nv1zQsgCjPUTiA==,type:str]
+    INIT_POSTGRES_SUPER_PASS: ENC[AES256_GCM,data:4YOKA8TdOK6t7tV/f41S4pWLe3cJRT38touyYtM4fJwIwHwr/+ZFNT0AIEHqgQMgHPY5P+U3TZwBPz8xX4PUsw==,iv:ZDlM8tLl9WZqKxe747j0lefHNAppuK+HpQKOAthbKLU=,tag:GbIRpjnkKkcD2IEC/4Afvg==,type:str]
+sops:
+    encrypted_regex: ^(data|stringData)$
+    kms:
+        - arn: arn:aws:kms:us-east-2:300851077188:key/b797e748-1c53-462c-9c4c-50eebebc3130
+          aws_profile: ""
+          created_at: "2026-12-26T15:43:27Z"
+          enc: AQICAHjVtcO/v540ZKcn1JNHjpqxHudubzP0wst32mS/Cuj1RwH03xjgfinoEzPfIYWvnDvCAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMHXAUCVFHpPY4O1FiAgEQgDtXjlXcfJZgfpOc9n6cOidMcb2KEHDprnGCUs2eXFI2D5CXXfs5u7Z0tm0kcX8s5ht0Y2cXHumtpMUC6Q==
+    lastmodified: "2026-12-26T15:43:27Z"
+    mac: ENC[AES256_GCM,data:QUjWrxI4iqanYv7ArNfFJMz+CGyrqAol6t3ykPOCBj+Tp7eEM+EED1rzwL84jX7cOStAtgCnITR5CSx11PwOD8X65XqmI1dSRibc0XSBpy0cjXscbDdXCevuXApz8Lh/0izHS0Jxb87dFAOeGBKnN9WTTSk5yzHUAuUK73CKMX4=,iv:CGQYlivkdHQl1ra87BIYWW55iAKSEp5Bqq/ySgRsFac=,tag:HV4jGEkMn8ribUC9jGgzvw==,type:str]
+    version: 3.13.3

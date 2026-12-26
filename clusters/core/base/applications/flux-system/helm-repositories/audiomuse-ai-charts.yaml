@@ -1,0 +1,10 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: audiomuse-ai-charts
+  namespace: flux-system
+spec:
+  interval: 24h
+  url: https://neptunehub.github.io/AudioMuse-AI-helm
+  timeout: 5m
