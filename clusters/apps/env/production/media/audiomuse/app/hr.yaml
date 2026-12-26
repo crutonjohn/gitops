@@ -177,6 +177,35 @@ spec:
                     volumes:
                       - name: tmp
                         emptyDir: {}
+          # TEMP: GPU worker for the initial library scan (ollama scaled to 0)
+          - target:
+              kind: Deployment
+              name: ${APP}-worker
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: ${APP}-worker
+              spec:
+                template:
+                  spec:
+                    runtimeClassName: nvidia
+                    containers:
+                      - name: rq-worker
+                        image: ghcr.io/neptunehub/audiomuse-ai:3.8.4-nvidia@sha256:5010043ec1eeda46ad825a1c9958e74053ad895d9ee520299a25a2c375956d8e
+                        env:
+                          - name: NVIDIA_DRIVER_CAPABILITIES
+                            value: compute,utility
+                          - name: USE_GPU_CLUSTERING
+                            value: "true"
+                          # non-root has no writable $HOME; keep CUDA/cupy caches in /tmp
+                          - name: HOME
+                            value: /tmp
+                          - name: CUPY_CACHE_DIR
+                            value: /tmp/cupy
+                        resources:
+                          limits:
+                            nvidia.com/gpu: 1
           - target:
               kind: Deployment
               name: ${APP}-redis
