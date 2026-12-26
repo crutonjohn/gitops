@@ -54,6 +54,9 @@ spec:
               ND_LASTFM_ENABLED: "true"
               ND_LASTFM_APIKEY: ${NAVIDROME_LASTFM_APIKEY}
               ND_LASTFM_SECRET: ${NAVIDROME_LASTFM_SECRET}
+              ND_AGENTS: audiomuseai,lastfm
+              ND_PLUGINS_AUTORELOAD: "true"
+              ND_PLUGINS_ENABLED: "true"
             probes:
               liveness:
                 enabled: false
