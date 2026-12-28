@@ -119,7 +119,10 @@ spec:
 
     persistence:
       models:
-        type: emptyDir
+        type: persistentVolumeClaim
+        storageClass: "terra-block"
+        accessMode: ReadWriteOnce
+        size: 5Gi
         globalMounts:
           - path: /app/models
       dri:
