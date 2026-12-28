@@ -32,7 +32,6 @@ data:
                 - qwen3-8b
                 - strata-inkling
                 - qwen3.5-9b
-                - ERNIE-Image-Abliterated
             image:
               swap: true
               exclusive: true
