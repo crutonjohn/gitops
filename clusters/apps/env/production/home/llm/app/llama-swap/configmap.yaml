@@ -42,6 +42,7 @@ data:
               exclusive: true
               members:
                 - neutts-air
+                - omnivoice
 
 
     # Model definitions
@@ -166,6 +167,29 @@ data:
             --threads 8 \
             --slot-save-path /slots'
         cmdStop: kubeswap delete --model neutts-air --namespace home --wait 60s
+        ttl: 1800
+
+      omnivoice:
+        cmd: |
+          sh -c 'exec kubeswap serve \
+            --listen "127.0.0.1:${PORT}" \
+            --model omnivoice \
+            --namespace home \
+            --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
+            --command llama-server \
+            --gpu nvidia.com/gpu=1 \
+            --startup-timeout 15m \
+            --env "HF_TOKEN=$HF_TOKEN" \
+            --volume pvc:llama-swap-models:/models:ro \
+            --volume emptydir:slots:/slots \
+            -- \
+            --host 0.0.0.0 \
+            --port 8080 \
+            -hf Serveurperso/OmniVoice-GGUF:BF16 \
+            --ctx-size 8192 \
+            --threads 8 \
+            --slot-save-path /slots'
+        cmdStop: kubeswap delete --model omnivoice --namespace home --wait 60s
         ttl: 1800
 
       # =========================================================================
