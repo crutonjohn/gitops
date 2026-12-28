@@ -1,0 +1,179 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/refs/tags/common-3.1.0/charts/other/app-template/schemas/helmrelease-helm-v2beta2.schema.json
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ${APP}
+spec:
+  timeout: 10m
+  interval: 12h
+  chart:
+    spec:
+      chart: app-template
+      version: 3.1.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-charts
+        namespace: flux-system
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    defaultPodOptions:
+      # GPU runtime for NVIDIA container support
+      runtimeClassName: nvidia
+      # Recreate strategy: single GPU host + hostPath volume means only one pod at a time
+      # Two pods would fight for GPU memory and the same hostPath
+      automountServiceAccountToken: false
+
+    controllers:
+      strata:
+        type: deployment
+        replicas: 1
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+
+        containers:
+          strata:
+            nameOverride: strata
+            image:
+              repository: ghcr.io/niko1221/strata
+              tag: 0.2.31-cuda13
+              pullPolicy: IfNotPresent
+            args: ["run"]
+            env:
+              # API key from secret
+              - name: API_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: strata-api-key
+                    key: API_KEY
+              # GPU configuration
+              # Container GPU numbering = host PCI order
+              # Adjust GPU_ROLES based on your GPU setup
+              - name: GPU_ROLES
+                value: "0=main"
+              - name: NVIDIA_VISIBLE_DEVICES
+                value: "0"
+              - name: NVIDIA_DRIVER_CAPABILITIES
+                value: "compute,utility"
+              # Model selection - Strata will download on first start
+              # For 10GB VRAM, recommended families/models:
+              #   - inkling-2-mini / SQ-10 (10.47 GB, fits 10GB)
+              #   - qwen36 / UD-Q4_K_XL (22.9 GB file, most experts on CPU)
+              #   - gyro / Gyro-S (smallest, 27.6 GB VRAM+RAM combined)
+              # Uncomment and adjust based on your preference:
+              # - name: FAMILY
+              #   value: "inkling-2-mini"
+              # - name: MODEL
+              #   value: "SQ-10"
+              # Engine settings
+              # KV cache format: q4_0 uses half the VRAM of int8, recommended for 10GB cards
+              # Options: int8 (default), q4_0 (half memory), k8v4, fp16
+              - name: KV
+                value: "q4_0"
+              # Context window: smaller = less VRAM. For 10GB RTX 3080, 32k-64k is realistic
+              # Strata will auto-detect if omitted, or set explicitly: 8k, 16k, 32k, 64k, 128k
+              - name: CONTEXT
+                value: "32k"
+              - name: PORT
+                value: "8080"
+              # Container environment
+              - name: STRATA_IN_DOCKER
+                value: "1"
+              - name: STRATA_COMPONENTS_DIR
+                value: /opt/strata/components
+              - name: STRATA_INSTALL_DIR
+                value: /data/install
+              - name: XDG_STATE_HOME
+                value: /data/state
+              - name: XDG_CONFIG_HOME
+                value: /data/config
+              - name: HOME
+                value: /data/home
+              - name: LANG
+                value: C.UTF-8
+              - name: PYTHONUNBUFFERED
+                value: "1"
+              - name: PYTHONNOUSERSITE
+                value: "1"
+            probes:
+              # First load (model conversion) can take a long time
+              # startupProbe gates everything until it passes (360 × 10s = up to 60 minutes)
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["/opt/strata/healthcheck.sh"]
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+                  failureThreshold: 360
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: 8080
+                  initialDelaySeconds: 120
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 30
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: 8080
+                  initialDelaySeconds: 300
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+            resources:
+              requests:
+                memory: 12Gi
+                cpu: 2000m
+                nvidia.com/gpu: 1
+              limits:
+                memory: 32Gi
+                nvidia.com/gpu: 1
+
+    service:
+      strata:
+        enabled: true
+        controller: strata
+        primary: true
+        type: LoadBalancer
+        ports:
+          http:
+            port: 8080
+        annotations:
+          io.cilium/lb-ipam-ips: &target ${CLUSTER_LB_STRATA}
+          opn.internal-dns.kubernetes.io/target: *target
+          opn.internal-dns.kubernetes.io/hostname: &hostname strata.${FAMILY_DOMAIN}
+          pi.internal-dns.kubernetes.io/target: *target
+          pi.internal-dns.kubernetes.io/hostname: *hostname
+          traefik.ingress.kubernetes.io/router.entrypoints: websecure
+        labels:
+          io.cilium/bgp-announce: worker
+
+    persistence:
+      # Model data directory
+      # Contains weights, conversion cache, component cache (~60+ GiB)
+      # Must exist on the node before deployment
+      data:
+        type: hostPath
+        hostPath: /var/lib/strata-data
+        hostPathType: Directory
+        globalMounts:
+          - path: /data

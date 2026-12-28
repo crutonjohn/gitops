@@ -1,0 +1,32 @@
+---
+# Shared PVC for llama-server model cache
+# Models are downloaded here by llama-server backends
+# Using ReadWriteMany so multiple backend pods can read the same models
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: llama-swap-models
+  namespace: home
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: terra-file
+  resources:
+    requests:
+      storage: 50Gi
+---
+# Strata data volume - stores model weights, presets, and tuning data
+# Strata downloads and prepares models here on first use
+# Using ReadWriteOnce since only one Strata pod runs at a time
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: strata-data
+  namespace: home
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: terra-file
+  resources:
+    requests:
+      storage: 100Gi

@@ -1,0 +1,160 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/refs/tags/common-3.1.0/charts/other/app-template/schemas/helmrelease-helm-v2beta2.schema.json
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ${APP}
+spec:
+  timeout: 10m
+  interval: 12h
+  chart:
+    spec:
+      chart: app-template
+      version: 3.1.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-charts
+        namespace: flux-system
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    serviceAccount:
+      create: false
+      # -- The name of the service account to use.
+      # If not set and create is true, a name is generated using the fullname template
+      name: "llama-swap"
+    defaultPodOptions:
+      automountServiceAccountToken: true
+
+    controllers:
+      llama-swap:
+        type: deployment
+        replicas: 1
+        # Recreate strategy: only one head-end should manage backends at a time
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+
+        # Init container: garbage collect orphaned backend deployments
+        initContainers:
+          gc:
+            image:
+              repository: ghcr.io/mostlygeek/llama-swap
+              tag: unified-cuda13
+              pullPolicy: IfNotPresent
+            command:
+              - /usr/local/bin/kubeswap
+            args:
+              - gc
+              - --namespace
+              - home
+              - --config
+              - /etc/llama-swap/config/config.yaml
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+
+        containers:
+          llama-swap:
+            nameOverride: llama-swap
+            image:
+              repository: ghcr.io/mostlygeek/llama-swap
+              tag: unified-cuda13
+              pullPolicy: IfNotPresent
+            # The unified image entrypoint runs llama-swap by default
+            # Environment variables configure startup
+            env:
+              - name: LLAMA_SWAP_CONFIG
+                value: /etc/llama-swap/config/config.yaml
+              - name: LLAMA_SWAP_LISTEN
+                value: "0.0.0.0:8080"
+              - name: LLAMA_SWAP_WATCH_CONFIG
+                value: "true"
+              # HuggingFace token for pulling gated models
+              # Passed to backend pods via kubeswap --env
+              - name: HF_TOKEN
+                valueFrom:
+                  secretKeyRef:
+                    name: llama-swap-secrets
+                    key: HF_TOKEN
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  initialDelaySeconds: 5
+                  periodSeconds: 5
+                  failureThreshold: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  periodSeconds: 5
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  initialDelaySeconds: 30
+                  periodSeconds: 15
+            resources:
+              requests:
+                memory: 256Mi
+                cpu: 100m
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+
+    service:
+      llama-swap:
+        enabled: true
+        controller: llama-swap
+        primary: true
+        type: LoadBalancer
+        ports:
+          http:
+            port: 8080
+        annotations:
+          io.cilium/lb-ipam-ips: &target ${CLUSTER_LB_LLAMA_SWAP}
+          opn.internal-dns.kubernetes.io/target: *target
+          opn.internal-dns.kubernetes.io/hostname: &hostname llama.${FAMILY_DOMAIN}
+          pi.internal-dns.kubernetes.io/target: *target
+          pi.internal-dns.kubernetes.io/hostname: *hostname
+        labels:
+          io.cilium/bgp-announce: worker
+
+    persistence:
+      # Mount the llama-swap configuration
+      config:
+        type: configMap
+        name: llama-swap-config
+        globalMounts:
+          - path: /etc/llama-swap/config
+            readOnly: true
+      # Writable temp directory for llama-swap
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

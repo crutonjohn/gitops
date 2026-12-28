@@ -1,0 +1,201 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: llama-swap-config
+data:
+  config.yaml: |
+    # llama-swap configuration with kubeswap backend management
+    # Models are dynamically loaded/unloaded based on demand
+    #
+    # HuggingFace Token:
+    # The head-end pod has HF_TOKEN from the llama-swap-secrets Secret.
+    # Each model cmd uses sh -c to expand $HF_TOKEN and pass it to backend pods.
+
+    # Global settings
+    healthCheckTimeout: 600  # 10 minutes - models can take time to load
+    unloadTimeout: 60        # graceful shutdown timeout
+
+    # Routing configuration
+    # Using group router with swap enabled - only one model loaded at a time
+    # All models share the GPU, so only one can run at a time (exclusive: true)
+    routing:
+      router:
+        use: group
+        settings:
+          groups:
+            text:
+              swap: true
+              exclusive: true
+              members:
+                - qwen25-coder-7b
+                - qwen3-8b
+                - strata-inkling
+                - qwen3.5-9b
+                - ERNIE-Image-Abliterated
+            image:
+              swap: true
+              exclusive: true
+              members:
+                - ERNIE-Image-Abliterated
+            tts:
+              swap: true
+              exclusive: true
+              members:
+                - neutts-air
+
+
+    # Model definitions
+    # Each model uses kubeswap to manage its own Kubernetes Deployment
+    # Note: cmd uses sh -c with 'exec' to:
+    #   1. Expand $HF_TOKEN from head-end environment
+    #   2. Ensure kubeswap receives SIGTERM for clean shutdown
+    models:
+      # Qwen 2.5 Coder 7B - good for code generation
+      qwen25-coder-7b:
+        cmd: |
+          sh -c 'exec kubeswap serve \
+            --listen "127.0.0.1:${PORT}" \
+            --model qwen25-coder-7b \
+            --namespace home \
+            --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
+            --command llama-server \
+            --gpu nvidia.com/gpu=1 \
+            --startup-timeout 15m \
+            --env "HF_TOKEN=$HF_TOKEN" \
+            --volume pvc:llama-swap-models:/models:ro \
+            --volume emptydir:slots:/slots \
+            -- \
+            --host 0.0.0.0 \
+            --port 8080 \
+            -hf bartowski/Qwen2.5-Coder-7B-Instruct-GGUF:Q4_K_M \
+            --ctx-size 8192 \
+            --threads 8 \
+            --slot-save-path /slots'
+        cmdStop: kubeswap delete --model qwen25-coder-7b --namespace home --wait 60s
+        ttl: 1800
+
+      # Qwen 3.5 9B - general purpose model
+      qwen3.5-9b:
+        cmd: |
+          sh -c 'exec kubeswap serve \
+            --listen "127.0.0.1:${PORT}" \
+            --model qwen3.5-9b \
+            --namespace home \
+            --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
+            --command llama-server \
+            --gpu nvidia.com/gpu=1 \
+            --startup-timeout 15m \
+            --env "HF_TOKEN=$HF_TOKEN" \
+            --volume pvc:llama-swap-models:/models:ro \
+            --volume emptydir:slots:/slots \
+            -- \
+            --host 0.0.0.0 \
+            --port 8080 \
+            -hf unsloth/Qwen3.5-9B-GGUF:UD-Q4_K_XL \
+            --ctx-size 8192 \
+            --threads 8 \
+            --slot-save-path /slots'
+        cmdStop: kubeswap delete --model qwen3.5-9b --namespace home --wait 60s
+        ttl: 1800
+
+      # Qwen 3 8B - general purpose model
+      qwen3-8b:
+        cmd: |
+          sh -c 'exec kubeswap serve \
+            --listen "127.0.0.1:${PORT}" \
+            --model qwen3-8b \
+            --namespace home \
+            --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
+            --command llama-server \
+            --gpu nvidia.com/gpu=1 \
+            --startup-timeout 15m \
+            --env "HF_TOKEN=$HF_TOKEN" \
+            --volume pvc:llama-swap-models:/models:ro \
+            --volume emptydir:slots:/slots \
+            -- \
+            --host 0.0.0.0 \
+            --port 8080 \
+            -hf bartowski/Qwen_Qwen3-8B-GGUF:Q4_K_M \
+            --ctx-size 8192 \
+            --threads 8 \
+            --slot-save-path /slots'
+        cmdStop: kubeswap delete --model qwen3-8b --namespace home --wait 60s
+        ttl: 1800
+
+      ERNIE-Image-Abliterated:
+        cmd: |
+          sh -c 'exec kubeswap serve \
+            --listen "127.0.0.1:${PORT}" \
+            --model ERNIE-Image-Abliterated \
+            --namespace home \
+            --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
+            --command llama-server \
+            --gpu nvidia.com/gpu=1 \
+            --startup-timeout 15m \
+            --env "HF_TOKEN=$HF_TOKEN" \
+            --volume pvc:llama-swap-models:/models:ro \
+            --volume emptydir:slots:/slots \
+            -- \
+            --host 0.0.0.0 \
+            --port 8080 \
+            -hf ponpoke/ERNIE-Image-Abliterated-GGUF:Q8_0 \
+            --ctx-size 8192 \
+            --threads 8 \
+            --slot-save-path /slots'
+        cmdStop: kubeswap delete --model ERNIE-Image-Abliterated --namespace home --wait 60s
+        ttl: 1800
+
+      neutts-air:
+        cmd: |
+          sh -c 'exec kubeswap serve \
+            --listen "127.0.0.1:${PORT}" \
+            --model neutts-air \
+            --namespace home \
+            --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
+            --command llama-server \
+            --gpu nvidia.com/gpu=1 \
+            --startup-timeout 15m \
+            --env "HF_TOKEN=$HF_TOKEN" \
+            --volume pvc:llama-swap-models:/models:ro \
+            --volume emptydir:slots:/slots \
+            -- \
+            --host 0.0.0.0 \
+            --port 8080 \
+            -hf neuphonic/neutts-air:BF16 \
+            --ctx-size 8192 \
+            --threads 8 \
+            --slot-save-path /slots'
+        cmdStop: kubeswap delete --model neutts-air --namespace home --wait 60s
+        ttl: 1800
+
+      # =========================================================================
+      # Strata - Advanced MoE inference engine
+      # Strata uses environment variables instead of command-line args
+      # Note: No --command flag - we use the container's default entrypoint
+      # =========================================================================
+      strata-inkling:
+        cmd: |
+          sh -c 'exec kubeswap serve \
+            --listen "127.0.0.1:${PORT}" \
+            --model strata-inkling \
+            --namespace home \
+            --image ghcr.io/niko1221/strata:0.2.31-cuda13 \
+            --gpu nvidia.com/gpu=1 \
+            --startup-timeout 30m \
+            --health-path /health \
+            --grace 120 \
+            --env PORT=8080 \
+            --env FAMILY=inkling-2-mini \
+            --env MODEL=SQ-10 \
+            --env CONTEXT=32k \
+            --env KV=q4_0 \
+            --env STRATA_BIND=0.0.0.0 \
+            --env "HF_TOKEN=$HF_TOKEN" \
+            --volume pvc:strata-data:/data \
+            --'
+        cmdStop: kubeswap delete --model strata-inkling --namespace home --wait 120s
+        healthCheckTimeout: 600
+        ttl: 3600
+        aliases:
+          - inkling-2-mini
