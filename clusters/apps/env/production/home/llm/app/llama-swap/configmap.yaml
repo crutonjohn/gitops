@@ -32,18 +32,9 @@ data:
                 - qwen3-8b
                 - strata-inkling
                 - qwen3.5-9b
-            image:
-              swap: true
-              exclusive: true
-              members:
-                # - ERNIE-Image-Abliterated
-            tts:
-              swap: true
-              exclusive: true
-              members:
                 - neutts-air
                 - omnivoice
-
+                - ERNIE-Image-Abliterated
 
     # Model definitions
     # Each model uses kubeswap to manage its own Kubernetes Deployment
@@ -123,28 +114,28 @@ data:
         cmdStop: kubeswap delete --model qwen3-8b --namespace home --wait 60s
         ttl: 1800
 
-      # ERNIE-Image-Abliterated:
-      #   cmd: |
-      #     sh -c 'exec kubeswap serve \
-      #       --listen "127.0.0.1:${PORT}" \
-      #       --model ERNIE-Image-Abliterated \
-      #       --namespace home \
-      #       --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
-      #       --command llama-server \
-      #       --gpu nvidia.com/gpu=1 \
-      #       --startup-timeout 15m \
-      #       --env "HF_TOKEN=$HF_TOKEN" \
-      #       --volume pvc:llama-swap-models:/models:ro \
-      #       --volume emptydir:slots:/slots \
-      #       -- \
-      #       --host 0.0.0.0 \
-      #       --port 8080 \
-      #       -hf ponpoke/ERNIE-Image-Abliterated-GGUF:Q8_0 \
-      #       --ctx-size 8192 \
-      #       --threads 8 \
-      #       --slot-save-path /slots'
-      #   cmdStop: kubeswap delete --model ERNIE-Image-Abliterated --namespace home --wait 60s
-      #   ttl: 1800
+      ERNIE-Image-Abliterated:
+        cmd: |
+          sh -c 'exec kubeswap serve \
+            --listen "127.0.0.1:${PORT}" \
+            --model ERNIE-Image-Abliterated \
+            --namespace home \
+            --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
+            --command llama-server \
+            --gpu nvidia.com/gpu=1 \
+            --startup-timeout 15m \
+            --env "HF_TOKEN=$HF_TOKEN" \
+            --volume pvc:llama-swap-models:/models:ro \
+            --volume emptydir:slots:/slots \
+            -- \
+            --host 0.0.0.0 \
+            --port 8080 \
+            -hf ponpoke/ERNIE-Image-Abliterated-GGUF:Q8_0 \
+            --ctx-size 8192 \
+            --threads 8 \
+            --slot-save-path /slots'
+        cmdStop: kubeswap delete --model ERNIE-Image-Abliterated --namespace home --wait 60s
+        ttl: 1800
 
       neutts-air:
         cmd: |
