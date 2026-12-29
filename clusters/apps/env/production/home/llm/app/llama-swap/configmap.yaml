@@ -46,7 +46,7 @@ data:
       qwen25-coder-7b:
         cmd: |
           sh -c 'exec kubeswap serve \
-            --listen "127.0.0.1:${PORT}" \
+            --listen "127.0.0.1:$${PORT}" \
             --model qwen25-coder-7b \
             --namespace home \
             --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
@@ -70,7 +70,7 @@ data:
       qwen3.5-9b:
         cmd: |
           sh -c 'exec kubeswap serve \
-            --listen "127.0.0.1:${PORT}" \
+            --listen "127.0.0.1:$${PORT}" \
             --model qwen3.5-9b \
             --namespace home \
             --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
@@ -94,7 +94,7 @@ data:
       qwen3-8b:
         cmd: |
           sh -c 'exec kubeswap serve \
-            --listen "127.0.0.1:${PORT}" \
+            --listen "127.0.0.1:$${PORT}" \
             --model qwen3-8b \
             --namespace home \
             --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
@@ -117,7 +117,7 @@ data:
       ERNIE-Image-Abliterated:
         cmd: |
           sh -c 'exec kubeswap serve \
-            --listen "127.0.0.1:${PORT}" \
+            --listen "127.0.0.1:$${PORT}" \
             --model ERNIE-Image-Abliterated \
             --namespace home \
             --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
@@ -140,7 +140,7 @@ data:
       neutts-air:
         cmd: |
           sh -c 'exec kubeswap serve \
-            --listen "127.0.0.1:${PORT}" \
+            --listen "127.0.0.1:$${PORT}" \
             --model neutts-air \
             --namespace home \
             --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
@@ -163,7 +163,7 @@ data:
       omnivoice:
         cmd: |
           sh -c 'exec kubeswap serve \
-            --listen "127.0.0.1:${PORT}" \
+            --listen "127.0.0.1:$${PORT}" \
             --model omnivoice \
             --namespace home \
             --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
@@ -191,7 +191,7 @@ data:
       strata-inkling:
         cmd: |
           sh -c 'exec kubeswap serve \
-            --listen "127.0.0.1:${PORT}" \
+            --listen "127.0.0.1:$${PORT}" \
             --model strata-inkling \
             --namespace home \
             --image ghcr.io/niko1221/strata:0.2.31-cuda13 \
