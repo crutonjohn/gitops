@@ -10,4 +10,5 @@ resources:
   - prowlarr/ks.yaml
   - navidrome/ks.yaml
   - slskd/ks.yaml
+  - subwave/ks.yaml
   - talos-smb-cred.enc.yaml

@@ -1,0 +1,149 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/refs/tags/common-3.1.0/charts/other/app-template/schemas/helmrelease-helm-v2beta2.schema.json
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ${APP}
+spec:
+  interval: 12h
+  chart:
+    spec:
+      chart: app-template
+      version: 3.1.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-charts
+        namespace: flux-system
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    defaultPodOptions:
+      securityContext:
+        fsGroup: ${APP_UID}
+        runAsNonRoot: false
+        runAsUser: 0
+        runAsGroup: 0
+
+    controllers:
+      subwave:
+        type: deployment
+
+        containers:
+          subwave:
+            nameOverride: subwave
+            image:
+              repository: ghcr.io/perminder-klair/subwave-aio-heavy
+              tag: 1.41.0@sha256:a2101145f0b83ac560149e5066c60cb711de55fa3584f95e6adf373a63f52ab0
+              pullPolicy: IfNotPresent
+            env:
+              TZ: America/New_York
+              NODE_ENV: production
+            envFrom:
+              - secretRef:
+                  name: subwave-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health
+                    port: 80
+                  initialDelaySeconds: 60
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health
+                    port: 80
+                  initialDelaySeconds: 30
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health
+                    port: 80
+                  initialDelaySeconds: 10
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 30
+            resources:
+              requests:
+                cpu: 1
+                memory: 4Gi
+              limits:
+                memory: 8Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              seccompProfile: { type: "RuntimeDefault" }
+
+    persistence:
+      state:
+        enabled: true
+        existingClaim: "subwave-state"
+        globalMounts:
+          - path: /var/sub-wave
+      music-library:
+        enabled: true
+        existingClaim: "music-library-smb"
+        advancedMounts:
+          subwave:
+            subwave:
+              - path: /music
+                readOnly: true
+      temp:
+        enabled: true
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+
+    ingress:
+      subwave:
+        enabled: true
+        annotations:
+          opn.internal-dns.kubernetes.io/target: &target internal-ingress.${SECRET_DOMAIN}
+          opn.internal-dns.kubernetes.io/hostname: &hostname ${INGRESSROUTE_SUBDOMAIN}.${FAMILY_DOMAIN}
+          pi.internal-dns.kubernetes.io/target: *target
+          pi.internal-dns.kubernetes.io/hostname: *hostname
+          traefik.ingress.kubernetes.io/router.entrypoints: websecure
+          # traefik.ingress.kubernetes.io/router.middlewares: auth-system-oauth-auth@kubernetescrd,auth-system-oauth-errors@kubernetescrd
+        labels: {}
+        className: traefik-internal
+        hosts:
+          - host: *hostname
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  name: ${APP}
+                  port: 80
+        tls:
+          - secretName: heyjohn-wildcard-certificate
+            hosts:
+              - *hostname
+
+    service:
+      subwave:
+        enabled: true
+        controller: subwave
+        primary: true
+        ports:
+          http:
+            port: 80
