@@ -121,7 +121,7 @@ data:
             --model ERNIE-Image-Abliterated \
             --namespace home \
             --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
-            --command llama-server \
+            --command sd-server \
             --gpu nvidia.com/gpu=1 \
             --startup-timeout 15m \
             --env "HF_TOKEN=$HF_TOKEN" \
@@ -137,6 +137,30 @@ data:
         cmdStop: kubeswap delete --model ERNIE-Image-Abliterated --namespace home --wait 60s
         ttl: 1800
 
+      nomic-embed-text:
+        cmd: |
+          sh -c 'exec kubeswap serve \
+            --listen "127.0.0.1:$${PORT}" \
+            --model nomic-embed-text-v1.5.Q8_0 \
+            --namespace home \
+            --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
+            --command llama-server \
+            --gpu nvidia.com/gpu=1 \
+            --startup-timeout 15m \
+            --env "HF_TOKEN=$HF_TOKEN" \
+            --volume pvc:llama-swap-models:/models:ro \
+            --volume emptydir:slots:/slots \
+            -- \
+            --host 0.0.0.0 \
+            --port 8080 \
+            -hf nomic-ai/nomic-embed-text-v1.5-GGUF:F32 \
+            --embeddings
+            --ctx-size 8192 \
+            --threads 8 \
+            --slot-save-path /slots'
+        cmdStop: kubeswap delete --model nomic-embed-text --namespace home --wait 60s
+        ttl: 1800
+
       neutts-air:
         cmd: |
           sh -c 'exec kubeswap serve \
@@ -144,7 +168,7 @@ data:
             --model neutts-air \
             --namespace home \
             --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
-            --command llama-server \
+            --command whisper-server \
             --gpu nvidia.com/gpu=1 \
             --startup-timeout 15m \
             --env "HF_TOKEN=$HF_TOKEN" \
@@ -167,7 +191,7 @@ data:
             --model omnivoice \
             --namespace home \
             --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
-            --command llama-server \
+            --command whisper-server \
             --gpu nvidia.com/gpu=1 \
             --startup-timeout 15m \
             --env "HF_TOKEN=$HF_TOKEN" \
