@@ -13,7 +13,7 @@ spec:
   storageClassName: terra-file
   resources:
     requests:
-      storage: 50Gi
+      storage: 100Gi
 ---
 # Strata data volume - stores model weights, presets, and tuning data
 # Strata downloads and prepares models here on first use
