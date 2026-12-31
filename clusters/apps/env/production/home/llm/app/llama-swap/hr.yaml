@@ -167,6 +167,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
+              --env HF_HOME=/models
               --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
@@ -192,6 +193,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
+              --env HF_HOME=/models
               --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
@@ -217,6 +219,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
+              --env HF_HOME=/models
               --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
@@ -241,6 +244,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
+              --env HF_HOME=/models
               --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
@@ -265,6 +269,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
+              --env HF_HOME=/models
               --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
@@ -289,6 +294,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
+              --env HF_HOME=/models
               --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
@@ -312,6 +318,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
+              --env HF_HOME=/models
               --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
@@ -347,6 +354,7 @@ spec:
               --env KV=q4_0
               --env STRATA_BIND=0.0.0.0
               --env HF_TOKEN=$${env.HF_TOKEN}
+              --env HF_HOME=/models
               --volume pvc:strata-data:/data
               --
             cmdStop: kubeswap delete --model strata-inkling --namespace home --wait 120s
