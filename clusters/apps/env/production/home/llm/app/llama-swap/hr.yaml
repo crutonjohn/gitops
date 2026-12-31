@@ -290,7 +290,7 @@ spec:
               --threads 8
               --slot-save-path /slots
             cmdStop: kubeswap delete --model nomic-embed-text --namespace home --wait 60s
-            ttl: 1800
+            ttl: 600
 
           neutts-air:
             cmd: |
@@ -381,7 +381,6 @@ spec:
             ttl: 3600
             aliases:
               - inkling-2-mini
-            ttl: 600
             capabilities:
               in:
                 - text
