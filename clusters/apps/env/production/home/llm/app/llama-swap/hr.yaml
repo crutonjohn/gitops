@@ -140,7 +140,7 @@ spec:
             use: group
             settings:
               groups:
-                text:
+                gpu:
                   swap: true
                   exclusive: true
                   members:
@@ -148,9 +148,14 @@ spec:
                     - qwen3-8b
                     - strata-inkling
                     - qwen3.5-9b
+                    - ERNIE-Image-Abliterated
+                cpu:
+                 swap: false
+                 exclusive: false
+                 members:
                     - neutts-air
                     - omnivoice
-                    - ERNIE-Image-Abliterated
+                    - nomic-embed-text
 
         # Model definitions
         # Each model uses kubeswap to manage its own Kubernetes Deployment.
@@ -266,7 +271,6 @@ spec:
               --namespace home
               --image ghcr.io/mostlygeek/llama-swap:unified-cuda13
               --command llama-server
-              --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
               --env HF_HOME=/models
@@ -290,8 +294,7 @@ spec:
               --model neutts-air
               --namespace home
               --image ghcr.io/mostlygeek/llama-swap:unified-cuda13
-              --command whisper-server
-              --gpu nvidia.com/gpu=1
+              --command llama-server
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
               --env HF_HOME=/models
@@ -314,8 +317,7 @@ spec:
               --model omnivoice
               --namespace home
               --image ghcr.io/mostlygeek/llama-swap:unified-cuda13
-              --command whisper-server
-              --gpu nvidia.com/gpu=1
+              --command llama-server
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
               --env HF_HOME=/models
