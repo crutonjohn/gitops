@@ -141,7 +141,7 @@ data:
         cmd: |
           sh -c 'exec kubeswap serve \
             --listen "127.0.0.1:$${PORT}" \
-            --model nomic-embed-text-v1.5.Q8_0 \
+            --model nomic-embed-text \
             --namespace home \
             --image ghcr.io/mostlygeek/llama-swap:unified-cuda13 \
             --command llama-server \
