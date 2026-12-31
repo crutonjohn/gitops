@@ -167,7 +167,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:ro
+              --volume pvc:llama-swap-models:/models:rw
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
@@ -176,6 +176,7 @@ spec:
               --ctx-size 8192
               --threads 8
               --slot-save-path /slots
+              --models-dir /models
             cmdStop: kubeswap delete --model qwen25-coder-7b --namespace home --wait 60s
             ttl: 1800
 
@@ -191,7 +192,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:ro
+              --volume pvc:llama-swap-models:/models:rw
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
@@ -200,6 +201,7 @@ spec:
               --ctx-size 8192
               --threads 8
               --slot-save-path /slots
+              --models-dir /models
             cmdStop: kubeswap delete --model qwen3.5-9b --namespace home --wait 60s
             ttl: 1800
 
@@ -215,7 +217,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:ro
+              --volume pvc:llama-swap-models:/models:rw
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
@@ -224,6 +226,7 @@ spec:
               --ctx-size 8192
               --threads 8
               --slot-save-path /slots
+              --models-dir /models
             cmdStop: kubeswap delete --model qwen3-8b --namespace home --wait 60s
             ttl: 1800
 
@@ -238,11 +241,12 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:ro
+              --volume pvc:llama-swap-models:/models:rw
               --volume emptydir:slots:/slots
               --
-              --host 0.0.0.0
-              --port 8080
+              --model-dir /models
+              --listen-ip 0.0.0.0
+              --listen-port 8080
               -hf ponpoke/ERNIE-Image-Abliterated-GGUF:Q8_0
               --ctx-size 8192
               --threads 8
@@ -261,7 +265,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:ro
+              --volume pvc:llama-swap-models:/models:rw
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
@@ -285,7 +289,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:ro
+              --volume pvc:llama-swap-models:/models:rw
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
@@ -308,7 +312,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:ro
+              --volume pvc:llama-swap-models:/models:rw
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
