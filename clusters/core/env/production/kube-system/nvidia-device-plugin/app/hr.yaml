@@ -114,6 +114,11 @@ spec:
                   operator: In
                   values:
                     - "true"
+            - matchExpressions:
+                - key: "feature.node.kubernetes.io/nvidia-gpu"
+                  operator: In
+                  values:
+                    - "true"
     tolerations:
       # This toleration is deprecated. Kept here for backward compatibility
       # See https://kubernetes.io/docs/tasks/administer-cluster/guaranteed-scheduling-critical-addon-pods/
