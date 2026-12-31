@@ -184,7 +184,7 @@ spec:
               --slot-save-path /slots
               --models-dir /models
             cmdStop: kubeswap delete --model qwen25-coder-7b --namespace home --wait 60s
-            ttl: 1800
+            ttl: 600
 
           # Qwen 3.5 9B - general purpose model
           qwen3.5-9b:
@@ -210,7 +210,7 @@ spec:
               --slot-save-path /slots
               --models-dir /models
             cmdStop: kubeswap delete --model qwen3.5-9b --namespace home --wait 60s
-            ttl: 1800
+            ttl: 600
 
           # Qwen 3 8B - general purpose model
           qwen3-8b:
@@ -236,7 +236,7 @@ spec:
               --slot-save-path /slots
               --models-dir /models
             cmdStop: kubeswap delete --model qwen3-8b --namespace home --wait 60s
-            ttl: 1800
+            ttl: 600
 
           ERNIE-Image-Abliterated:
             cmd: |
@@ -245,7 +245,7 @@ spec:
               --model ERNIE-Image-Abliterated
               --namespace home
               --image ghcr.io/mostlygeek/llama-swap:unified-cuda13
-              --command sd-server
+              --command llama-server
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
@@ -261,7 +261,12 @@ spec:
               --threads 8
               --slot-save-path /slots
             cmdStop: kubeswap delete --model ERNIE-Image-Abliterated --namespace home --wait 60s
-            ttl: 1800
+            ttl: 600
+            capabilities:
+              in:
+                - text
+              out:
+                - image
 
           nomic-embed-text:
             cmd: |
@@ -308,7 +313,13 @@ spec:
               --threads 8
               --slot-save-path /slots
             cmdStop: kubeswap delete --model neutts-air --namespace home --wait 60s
-            ttl: 1800
+            ttl: 600
+            capabilities:
+              in:
+                - text
+                - audio
+              out:
+                - audio
 
           omnivoice:
             cmd: |
@@ -331,7 +342,13 @@ spec:
               --threads 8
               --slot-save-path /slots
             cmdStop: kubeswap delete --model omnivoice --namespace home --wait 60s
-            ttl: 1800
+            ttl: 600
+            capabilities:
+              in:
+                - text
+                - audio
+              out:
+                - audio
 
           # =========================================================================
           # Strata - Advanced MoE inference engine
@@ -364,3 +381,9 @@ spec:
             ttl: 3600
             aliases:
               - inkling-2-mini
+            ttl: 600
+            capabilities:
+              in:
+                - text
+              out:
+                - text
