@@ -167,7 +167,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:rw
+              --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
@@ -192,7 +192,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:rw
+              --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
@@ -217,7 +217,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:rw
+              --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
@@ -241,7 +241,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:rw
+              --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
               --model-dir /models
@@ -265,7 +265,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:rw
+              --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
@@ -289,7 +289,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:rw
+              --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
@@ -312,7 +312,7 @@ spec:
               --gpu nvidia.com/gpu=1
               --startup-timeout 15m
               --env HF_TOKEN=$${env.HF_TOKEN}
-              --volume pvc:llama-swap-models:/models:rw
+              --volume pvc:llama-swap-models:/models
               --volume emptydir:slots:/slots
               --
               --host 0.0.0.0
