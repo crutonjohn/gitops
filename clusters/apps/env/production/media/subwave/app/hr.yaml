@@ -3,7 +3,7 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: ${APP}
+  name: subwave
 spec:
   interval: 12h
   chart:
@@ -25,27 +25,49 @@ spec:
   uninstall:
     keepHistory: false
   values:
+    # =========================================================================
+    # DEFAULT POD OPTIONS
+    # =========================================================================
     defaultPodOptions:
       securityContext:
-        fsGroup: ${APP_UID}
-        runAsNonRoot: false
-        runAsUser: 0
-        runAsGroup: 0
+        # All pods run as non-root by default
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
 
+    # =========================================================================
+    # CONTROLLERS (one per microservice)
+    # =========================================================================
     controllers:
-      subwave:
+      # -----------------------------------------------------------------------
+      # BROADCAST - icecast2 + liquidsoap streaming pair
+      # -----------------------------------------------------------------------
+      # This is the only service that may need elevated privileges for icecast.
+      # The upstream image runs icecast as the icecast2 user internally.
+      broadcast:
         type: deployment
-
+        replicas: 1
+        strategy: Recreate  # Only one instance can own the stream
+        pod:
+          securityContext:
+            # Broadcast needs to run as root to start icecast2 as icecast2 user
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            fsGroup: 1000
         containers:
-          subwave:
-            nameOverride: subwave
+          broadcast:
             image:
-              repository: ghcr.io/perminder-klair/subwave-aio-heavy
-              tag: 1.41.0@sha256:a2101145f0b83ac560149e5066c60cb711de55fa3584f95e6adf373a63f52ab0
+              repository: ghcr.io/perminder-klair/subwave-broadcast
+              tag: 1.41.0
               pullPolicy: IfNotPresent
             env:
               TZ: America/New_York
-              NODE_ENV: production
+              ICECAST_MAX_CLIENTS: "100"
             envFrom:
               - secretRef:
                   name: subwave-secret
@@ -55,20 +77,97 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /api/health
-                    port: 80
-                  initialDelaySeconds: 60
-                  periodSeconds: 30
-                  timeoutSeconds: 10
+                    path: /status-json.xsl
+                    port: 7702
+                  initialDelaySeconds: 15
+                  periodSeconds: 10
+                  timeoutSeconds: 3
                   failureThreshold: 5
               readiness:
                 enabled: true
                 custom: true
                 spec:
                   httpGet:
-                    path: /api/health
-                    port: 80
+                    path: /status-json.xsl
+                    port: 7702
+                  initialDelaySeconds: 10
+                  periodSeconds: 5
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /status-json.xsl
+                    port: 7702
+                  initialDelaySeconds: 5
+                  periodSeconds: 5
+                  timeoutSeconds: 3
+                  failureThreshold: 30
+            resources:
+              requests:
+                cpu: 500m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                add:
+                  - SETUID
+                  - SETGID
+                  - DAC_OVERRIDE
+                drop:
+                  - ALL
+
+      # -----------------------------------------------------------------------
+      # CONTROLLER - Node.js DJ brain
+      # -----------------------------------------------------------------------
+      controller:
+        type: deployment
+        replicas: 1
+        strategy: RollingUpdate
+        containers:
+          controller:
+            image:
+              repository: ghcr.io/perminder-klair/subwave-controller
+              tag: 1.41.0
+              pullPolicy: IfNotPresent
+            env:
+              TZ: America/New_York
+              NODE_ENV: production
+              STATE_DIR: /var/sub-wave
+              SOUNDS_DIR: /sounds
+              # Internal service URLs
+              ANALYZE_URL: http://subwave-analyzer:8080
+              MUSIC_ROUTER_URL: http://subwave-router:4534
+              # Router UID must match the router's runAsUser
+              ROUTER_UID: "1000"
+              ROUTER_GID: "1000"
+            envFrom:
+              - secretRef:
+                  name: subwave-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 7701
                   initialDelaySeconds: 30
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 7701
+                  initialDelaySeconds: 20
                   periodSeconds: 10
                   timeoutSeconds: 5
                   failureThreshold: 3
@@ -77,44 +176,231 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /api/health
-                    port: 80
+                    path: /health
+                    port: 7701
                   initialDelaySeconds: 10
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: 500m
+                memory: 1Gi
+              limits:
+                memory: 4Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: false
+              capabilities:
+                drop:
+                  - ALL
+
+      # -----------------------------------------------------------------------
+      # ROUTER - Music source proxy (Jellyfin/Plex/Navidrome)
+      # -----------------------------------------------------------------------
+      router:
+        type: deployment
+        replicas: 1
+        strategy: RollingUpdate
+        containers:
+          router:
+            image:
+              repository: ghcr.io/perminder-klair/subwave-router
+              tag: 1.41.0
+              pullPolicy: IfNotPresent
+            env:
+              TZ: America/New_York
+            envFrom:
+              - secretRef:
+                  name: subwave-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 4534
+                  initialDelaySeconds: 10
+                  periodSeconds: 15
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 4534
+                  initialDelaySeconds: 5
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+
+      # -----------------------------------------------------------------------
+      # WEB - Next.js frontend
+      # -----------------------------------------------------------------------
+      web:
+        type: deployment
+        replicas: 1
+        strategy: RollingUpdate
+        containers:
+          web:
+            image:
+              repository: ghcr.io/perminder-klair/subwave-web
+              tag: 1.41.0
+              pullPolicy: IfNotPresent
+            env:
+              TZ: America/New_York
+              NODE_ENV: production
+              SUBWAVE_HOMEPAGE: player
+              # Internal controller URL for SSR
+              CONTROLLER_INTERNAL_URL: http://subwave-controller:7701
+            envFrom:
+              - secretRef:
+                  name: subwave-secret
+            probes:
+              liveness:
+                enabled: true
+                type: HTTP
+                path: /
+                port: 3000
+              readiness:
+                enabled: true
+                type: HTTP
+                path: /
+                port: 3000
+              startup:
+                enabled: true
+                type: HTTP
+                path: /
+                port: 3000
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: false
+              capabilities:
+                drop:
+                  - ALL
+
+      # -----------------------------------------------------------------------
+      # ANALYZER - Acoustic analysis sidecar
+      # -----------------------------------------------------------------------
+      analyzer:
+        type: deployment
+        replicas: 1
+        strategy: RollingUpdate
+        containers:
+          analyzer:
+            image:
+              # Use the heavy image for CLAP + Demucs support
+              repository: ghcr.io/perminder-klair/subwave-analyzer-heavy
+              tag: 1.41.0
+              pullPolicy: IfNotPresent
+            env:
+              TZ: America/New_York
+            probes:
+              liveness:
+                enabled: true
+                type: HTTP
+                path: /health
+                port: 8080
+              readiness:
+                enabled: true
+                type: HTTP
+                path: /health
+                port: 8080
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  initialDelaySeconds: 30
                   periodSeconds: 10
                   timeoutSeconds: 5
                   failureThreshold: 30
             resources:
               requests:
-                cpu: 1
-                memory: 4Gi
+                cpu: 500m
+                memory: 2Gi
               limits:
                 memory: 8Gi
             securityContext:
               allowPrivilegeEscalation: false
-              capabilities: { drop: ["ALL"] }
-              seccompProfile: { type: "RuntimeDefault" }
+              readOnlyRootFilesystem: false
+              capabilities:
+                drop:
+                  - ALL
 
-    persistence:
-      state:
+    # =========================================================================
+    # SERVICES
+    # =========================================================================
+    service:
+      # Main entrypoint - routes to web by default
+      web:
         enabled: true
-        existingClaim: "subwave-state"
-        globalMounts:
-          - path: /var/sub-wave
-      music-library:
-        enabled: true
-        existingClaim: "music-library-smb"
-        advancedMounts:
-          subwave:
-            subwave:
-              - path: /music
-                readOnly: true
-      temp:
-        enabled: true
-        type: emptyDir
-        globalMounts:
-          - path: /tmp
+        controller: web
+        primary: true
+        ports:
+          http:
+            port: 3000
 
+      # Broadcast service (icecast stream)
+      broadcast:
+        enabled: true
+        controller: broadcast
+        ports:
+          icecast:
+            port: 7702
+
+      # Controller API
+      controller:
+        enabled: true
+        controller: controller
+        ports:
+          http:
+            port: 7701
+
+      # Router API
+      router:
+        enabled: true
+        controller: router
+        ports:
+          http:
+            port: 4534
+
+      # Analyzer API
+      analyzer:
+        enabled: true
+        controller: analyzer
+        ports:
+          http:
+            port: 8080
+
+    # =========================================================================
+    # INGRESS
+    # =========================================================================
     ingress:
+      # Main web UI
       subwave:
         enabled: true
         annotations:
@@ -123,27 +409,133 @@ spec:
           pi.internal-dns.kubernetes.io/target: *target
           pi.internal-dns.kubernetes.io/hostname: *hostname
           traefik.ingress.kubernetes.io/router.entrypoints: websecure
-          # traefik.ingress.kubernetes.io/router.middlewares: auth-system-oauth-auth@kubernetescrd,auth-system-oauth-errors@kubernetescrd
-        labels: {}
         className: traefik-internal
         hosts:
           - host: *hostname
             paths:
+              # Web UI
               - path: /
                 pathType: Prefix
                 service:
-                  name: ${APP}
-                  port: 80
+                  identifier: main
+                  port: 3000
+              # API routes to controller
+              - path: /api
+                pathType: Prefix
+                service:
+                  identifier: controller
+                  port: 7701
+              # Stream routes to broadcast (icecast)
+              - path: /stream
+                pathType: Prefix
+                service:
+                  identifier: broadcast
+                  port: 7702
         tls:
           - secretName: heyjohn-wildcard-certificate
             hosts:
               - *hostname
 
-    service:
-      subwave:
+    # =========================================================================
+    # PERSISTENCE
+    # =========================================================================
+    persistence:
+      # Shared state volume (RWX for multi-pod access)
+      state:
         enabled: true
-        controller: subwave
-        primary: true
-        ports:
-          http:
-            port: 80
+        existingClaim: subwave-state-rwx
+        advancedMounts:
+          broadcast:
+            broadcast:
+              - path: /var/sub-wave
+          controller:
+            controller:
+              - path: /var/sub-wave
+          analyzer:
+            analyzer:
+              - path: /var/sub-wave
+
+      # Router gets only its subdirectory (principle of least privilege)
+      router-state:
+        enabled: true
+        existingClaim: subwave-state-rwx
+        advancedMounts:
+          router:
+            router:
+              - path: /var/sub-wave-router
+                subPath: router
+
+      # Liquidsoap logs
+      broadcast-logs:
+        enabled: true
+        existingClaim: subwave-state-rwx
+        advancedMounts:
+          broadcast:
+            broadcast:
+              - path: /var/log/liquidsoap
+                subPath: logs
+
+      # Music library (read-only)
+      music-library:
+        enabled: true
+        existingClaim: music-library-smb
+        advancedMounts:
+          broadcast:
+            broadcast:
+              - path: /music
+                readOnly: true
+          controller:
+            controller:
+              - path: /music
+                readOnly: true
+
+      # Temp volumes for each service
+      broadcast-tmp:
+        enabled: true
+        type: emptyDir
+        advancedMounts:
+          broadcast:
+            broadcast:
+              - path: /tmp
+
+      controller-tmp:
+        enabled: true
+        type: emptyDir
+        advancedMounts:
+          controller:
+            controller:
+              - path: /tmp
+
+      router-tmp:
+        enabled: true
+        type: emptyDir
+        advancedMounts:
+          router:
+            router:
+              - path: /tmp
+
+      web-tmp:
+        enabled: true
+        type: emptyDir
+        advancedMounts:
+          web:
+            web:
+              - path: /tmp
+
+      analyzer-tmp:
+        enabled: true
+        type: emptyDir
+        advancedMounts:
+          analyzer:
+            analyzer:
+              - path: /tmp
+
+      # Analyzer HF cache (persistent across restarts)
+      analyzer-cache:
+        enabled: true
+        type: emptyDir
+        sizeLimit: 10Gi
+        advancedMounts:
+          analyzer:
+            analyzer:
+              - path: /opt/analyzer/hf-cache
