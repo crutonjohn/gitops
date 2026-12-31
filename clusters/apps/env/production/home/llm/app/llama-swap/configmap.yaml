@@ -222,7 +222,7 @@ data:
             --gpu nvidia.com/gpu=1 \
             --startup-timeout 30m \
             --health-path /health \
-            --grace 120 \
+            --grace 120s \
             --env PORT=8080 \
             --env FAMILY=inkling-2-mini \
             --env MODEL=SQ-10 \
