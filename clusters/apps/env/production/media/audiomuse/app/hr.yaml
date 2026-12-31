@@ -29,7 +29,7 @@ spec:
 
     image:
       repository: ghcr.io/neptunehub/audiomuse-ai
-      tag: 3.8.4@sha256:567ee9eef893c5fe1a3b9a56de1de117d7b50a4c767f55448d609cbfacaac2e4
+      tag: 3.9.0@sha256:74f7865bccef118a128f89ae80d7beedf7ebb0e24db69646964f5f02cc1c07cf
       pullPolicy: IfNotPresent
 
     flask:
