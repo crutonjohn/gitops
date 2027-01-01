@@ -1,5 +1,16 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/refs/tags/common-3.1.0/charts/other/app-template/schemas/helmrelease-helm-v2beta2.schema.json
 ---
+# Traefik middleware to strip /api prefix (controller expects routes at root)
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: subwave-strip-api
+  namespace: media
+spec:
+  stripPrefix:
+    prefixes:
+      - /api
+---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -128,6 +139,23 @@ spec:
         type: deployment
         replicas: 1
         strategy: RollingUpdate
+        initContainers:
+          fix-permissions:
+            image:
+              repository: busybox
+              tag: latest
+            command:
+              - /bin/sh
+              - -c
+              - |
+                echo "Fixing ownership on /var/sub-wave..."
+                chown -R 1000:1000 /var/sub-wave || true
+                chmod -t /var/sub-wave || true
+                echo "Done."
+            securityContext:
+              runAsUser: 0
+              runAsGroup: 0
+              runAsNonRoot: false
         containers:
           controller:
             image:
@@ -400,7 +428,7 @@ spec:
     # INGRESS
     # =========================================================================
     ingress:
-      # Main web UI
+      # Main web UI + streams (no path stripping needed)
       main:
         enabled: true
         annotations:
@@ -419,18 +447,31 @@ spec:
                 service:
                   identifier: main
                   port: 7700
-              # API routes to controller
-              - path: /api
-                pathType: Prefix
-                service:
-                  identifier: controller
-                  port: 7701
               # Stream routes to broadcast (icecast)
               - path: /stream
                 pathType: Prefix
                 service:
                   identifier: broadcast
                   port: 7702
+        tls:
+          - secretName: heyjohn-wildcard-certificate
+            hosts:
+              - *hostname
+      # API routes need StripPrefix middleware
+      api:
+        enabled: true
+        annotations:
+          traefik.ingress.kubernetes.io/router.entrypoints: websecure
+          traefik.ingress.kubernetes.io/router.middlewares: media-subwave-strip-api@kubernetescrd
+        className: traefik-internal
+        hosts:
+          - host: *hostname
+            paths:
+              - path: /api
+                pathType: Prefix
+                service:
+                  identifier: controller
+                  port: 7701
         tls:
           - secretName: heyjohn-wildcard-certificate
             hosts:
@@ -449,6 +490,9 @@ spec:
             broadcast:
               - path: /var/sub-wave
           controller:
+            # Init container needs the volume to fix permissions
+            fix-permissions:
+              - path: /var/sub-wave
             controller:
               - path: /var/sub-wave
           analyzer:
