@@ -11,5 +11,5 @@ spec:
     operation: copy
   ref:
     # Chart version tracks the llama-swap release: vNNN -> chart NNN.0.0
-    tag: 287.0.0
+    tag: 288.0.0
   url: oci://ghcr.io/mostlygeek/charts/llama-swap
