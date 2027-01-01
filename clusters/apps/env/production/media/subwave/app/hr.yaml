@@ -188,6 +188,8 @@ spec:
               LIQUIDSOAP_PORT: "1234"
               ICECAST_HOST: subwave-broadcast
               ICECAST_PORT: "7702"
+              ICECAST_STATUS_URL: http://subwave-broadcast:7702/status-json.xsl
+              ICECAST_ADMIN_URL: http://subwave-broadcast:7702/admin/listclients
               # Router UID must match the router's runAsUser
               ROUTER_UID: "1000"
               ROUTER_GID: "1000"
