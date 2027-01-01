@@ -447,12 +447,44 @@ spec:
                 service:
                   identifier: main
                   port: 7700
-              # Stream routes to broadcast (icecast)
-              - path: /stream
-                pathType: Prefix
+              # Stream mounts - each format needs explicit path (Exact match)
+              - path: /stream.mp3
+                pathType: Exact
                 service:
                   identifier: broadcast
                   port: 7702
+              - path: /stream.opus
+                pathType: Exact
+                service:
+                  identifier: broadcast
+                  port: 7702
+              - path: /stream.flac
+                pathType: Exact
+                service:
+                  identifier: broadcast
+                  port: 7702
+              - path: /stream.aac
+                pathType: Exact
+                service:
+                  identifier: broadcast
+                  port: 7702
+              # Icecast status page
+              - path: /status-json.xsl
+                pathType: Exact
+                service:
+                  identifier: broadcast
+                  port: 7702
+              # Tune-in files served by controller
+              - path: /listen.pls
+                pathType: Exact
+                service:
+                  identifier: controller
+                  port: 7701
+              - path: /listen.m3u
+                pathType: Exact
+                service:
+                  identifier: controller
+                  port: 7701
         tls:
           - secretName: heyjohn-wildcard-certificate
             hosts:
