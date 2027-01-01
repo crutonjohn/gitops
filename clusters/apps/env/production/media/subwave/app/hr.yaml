@@ -356,7 +356,7 @@ spec:
     # =========================================================================
     service:
       # Main entrypoint - routes to web by default
-      web:
+      main:
         enabled: true
         controller: web
         primary: true
