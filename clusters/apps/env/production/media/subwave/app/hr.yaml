@@ -276,17 +276,17 @@ spec:
                 enabled: true
                 type: HTTP
                 path: /
-                port: 3000
+                port: 7700
               readiness:
                 enabled: true
                 type: HTTP
                 path: /
-                port: 3000
+                port: 7700
               startup:
                 enabled: true
                 type: HTTP
                 path: /
-                port: 3000
+                port: 7700
             resources:
               requests:
                 cpu: 100m
