@@ -418,7 +418,7 @@ spec:
                 pathType: Prefix
                 service:
                   identifier: main
-                  port: 3000
+                  port: 7700
               # API routes to controller
               - path: /api
                 pathType: Prefix
