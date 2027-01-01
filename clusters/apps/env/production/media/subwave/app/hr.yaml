@@ -401,7 +401,7 @@ spec:
     # =========================================================================
     ingress:
       # Main web UI
-      web:
+      main:
         enabled: true
         annotations:
           opn.internal-dns.kubernetes.io/target: &target internal-ingress.${SECRET_DOMAIN}
