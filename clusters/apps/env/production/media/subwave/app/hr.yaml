@@ -183,6 +183,11 @@ spec:
               # Internal service URLs
               ANALYZE_URL: http://subwave-analyzer:8080
               MUSIC_ROUTER_URL: http://subwave-router:4534
+              # Broadcast service URLs (liquidsoap + icecast)
+              LIQUIDSOAP_HOST: subwave-broadcast
+              LIQUIDSOAP_PORT: "1234"
+              ICECAST_HOST: subwave-broadcast
+              ICECAST_PORT: "7702"
               # Router UID must match the router's runAsUser
               ROUTER_UID: "1000"
               ROUTER_GID: "1000"
@@ -405,13 +410,15 @@ spec:
           http:
             port: 7700
 
-      # Broadcast service (icecast stream)
+      # Broadcast service (icecast stream + liquidsoap telnet)
       broadcast:
         enabled: true
         controller: broadcast
         ports:
           icecast:
             port: 7702
+          liquidsoap:
+            port: 1234
 
       # Controller API
       controller:
