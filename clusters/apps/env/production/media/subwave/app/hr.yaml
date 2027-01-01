@@ -11,6 +11,19 @@ spec:
     prefixes:
       - /api
 ---
+# Traefik middleware to strip Cookie header for Icecast streams
+# Icecast-KH resets TCP connections when request headers exceed ~4KB
+# Browsers send cookies for all ports on a hostname, causing this issue
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: subwave-strip-cookies
+  namespace: media
+spec:
+  headers:
+    customRequestHeaders:
+      Cookie: ""
+---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -447,7 +460,31 @@ spec:
                 service:
                   identifier: main
                   port: 7700
-              # Stream mounts - each format needs explicit path (Exact match)
+              # Tune-in files served by controller
+              - path: /listen.pls
+                pathType: Exact
+                service:
+                  identifier: controller
+                  port: 7701
+              - path: /listen.m3u
+                pathType: Exact
+                service:
+                  identifier: controller
+                  port: 7701
+        tls:
+          - secretName: heyjohn-wildcard-certificate
+            hosts:
+              - *hostname
+      # Stream routes need Cookie header stripped (Icecast rejects large headers)
+      streams:
+        enabled: true
+        annotations:
+          traefik.ingress.kubernetes.io/router.entrypoints: websecure
+          traefik.ingress.kubernetes.io/router.middlewares: media-subwave-strip-cookies@kubernetescrd
+        className: traefik-internal
+        hosts:
+          - host: *hostname
+            paths:
               - path: /stream.mp3
                 pathType: Exact
                 service:
@@ -468,23 +505,11 @@ spec:
                 service:
                   identifier: broadcast
                   port: 7702
-              # Icecast status page
               - path: /status-json.xsl
                 pathType: Exact
                 service:
                   identifier: broadcast
                   port: 7702
-              # Tune-in files served by controller
-              - path: /listen.pls
-                pathType: Exact
-                service:
-                  identifier: controller
-                  port: 7701
-              - path: /listen.m3u
-                pathType: Exact
-                service:
-                  identifier: controller
-                  port: 7701
         tls:
           - secretName: heyjohn-wildcard-certificate
             hosts:
