@@ -46,7 +46,7 @@ spec:
             nameOverride: strata
             image:
               repository: ghcr.io/niko1221/strata
-              tag: 0.2.31-cuda13
+              tag: 0.2.49-cuda13
               pullPolicy: IfNotPresent
             args: ["run"]
             env:
